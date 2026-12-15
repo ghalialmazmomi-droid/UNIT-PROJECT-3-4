@@ -1,0 +1,56 @@
+{% extends "spaces/base.html" %}
+{# Sign in and return to the requested page #}
+{% block title %}
+    Log in | EduSpace
+{% endblock %}
+{% block content %}
+    <div class="form-page auth-page">
+        <div class="form-card">
+            <div class="form-heading">
+                <span class="form-icon">
+                    <i class="bi bi-person-check"></i>
+                </span>
+                <div>
+                    <span class="eyebrow eyebrow-muted">Welcome back</span>
+                    <h1>Log in</h1>
+                    <p>Manage your booking requests or hosted spaces.</p>
+                </div>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                {% if error %}
+                    <div class="alert alert-danger">Your username and password did not match.</div>
+                {% endif %}
+                <div class="mb-3">
+                    <label class="form-label" for="id_username">Username</label>
+                    <input class="form-control"
+                           id="id_username"
+                           name="username"
+                           autocomplete="username"
+                           required
+                           autofocus>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="id_password">Password</label>
+                    <input class="form-control"
+                           id="id_password"
+                           type="password"
+                           name="password"
+                           autocomplete="current-password"
+                           required>
+                </div>
+                {% if next %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                {% endif %}
+                <button class="btn btn-primary btn-lg w-100" type="submit">
+                    Log in
+                    <i class="bi bi-arrow-right"></i>
+                </button>
+            </form>
+            <p class="auth-switch">
+                New to EduSpace?
+                <a href="{% url 'accounts:signup' %}">Create an account</a>
+            </p>
+        </div>
+    </div>
+{% endblock %}

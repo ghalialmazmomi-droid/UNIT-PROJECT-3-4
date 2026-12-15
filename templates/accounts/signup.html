@@ -1,0 +1,33 @@
+{% extends "spaces/base.html" %}
+{# Create an account and show validation errors #}
+{% block title %}
+    Create an account | EduSpace
+{% endblock %}
+{% block content %}
+    <div class="form-page auth-page">
+        <div class="form-card">
+            <div class="form-heading">
+                <span class="form-icon">
+                    <i class="bi bi-person-plus"></i>
+                </span>
+                <div>
+                    <span class="eyebrow eyebrow-muted">Welcome to EduSpace</span>
+                    <h1>Create your account</h1>
+                    <p>One account lets you book spaces and host your own.</p>
+                </div>
+            </div>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% include "spaces/_form_fields.html" %}
+                <button class="btn btn-primary btn-lg w-100" type="submit">
+                    Create account
+                    <i class="bi bi-arrow-right"></i>
+                </button>
+            </form>
+            <p class="auth-switch">
+                Already have an account?
+                <a href="{% url 'accounts:login' %}">Log in</a>
+            </p>
+        </div>
+    </div>
+{% endblock %}
