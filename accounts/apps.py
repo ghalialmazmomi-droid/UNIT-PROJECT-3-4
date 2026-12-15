@@ -1,6 +1,7 @@
 from django.apps import AppConfig
 
 
-class SpacesConfig(AppConfig):
+# Register the accounts app
+class AccountsConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
-    name = "spaces"
+    name = "accounts"
