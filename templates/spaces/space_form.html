@@ -1,0 +1,52 @@
+{% extends "spaces/base.html" %}
+{# Shared form for creating or editing a venue #}
+{% block title %}
+    {{ title }} | EduSpace
+{% endblock %}
+{% block content %}
+    <div class="form-page">
+        <a class="back-link" href="{% url 'spaces:owner_dashboard' %}">
+            <i class="bi bi-arrow-left"></i>
+            Host dashboard
+        </a>
+        <div class="form-card">
+            <div class="form-heading">
+                <span class="form-icon">
+                    <i class="bi bi-building-add"></i>
+                </span>
+                <div>
+                    <span class="eyebrow eyebrow-muted">For space owners</span>
+                    <h1>{{ title }}</h1>
+                    <p>Share clear details so organizers can choose the right space.</p>
+                </div>
+            </div>
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                {% include "spaces/_form_fields.html" %}
+                {% include "spaces/_space_photo_formset.html" %}
+
+                {# Save changes or cancel editing #}
+                <div class="form-actions">
+                    <button class="btn btn-primary btn-lg" type="submit">
+                        Save space
+                        <i class="bi bi-check2"></i>
+                    </button>
+                    <a class="btn btn-link" href="{% url 'spaces:owner_dashboard' %}">Cancel</a>
+                </div>
+            </form>
+            {% if space %}
+
+                {# Offer deletion when editing an existing venue #}
+                <div class="danger-zone">
+                    <div>
+                        <strong>Delete this space</strong>
+                        <p>Related booking requests will also be deleted.</p>
+                    </div>
+                    <a href="{% url 'spaces:delete' space.pk %}"
+                           class="btn btn-outline-danger">Delete
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends "spaces/base.html" %}
+{# Moyasar test checkout #}
+{% block title %}
+    Secure checkout | EduSpace
+{% endblock %}
+{% block extra_head %}
+    {# Load payment assets when the gateway is configured #}
+    {% if moyasar_ready %}
+        <link rel="stylesheet"
+              href="https://cdn.jsdelivr.net/npm/moyasar-payment-form@2.3.1/dist/moyasar.css">
+    {% endif %}
+{% endblock %}
+{% block content %}
+    <div class="form-page payment-page">
+        <a class="back-link" href="{% url 'spaces:my_bookings' %}">
+            <i class="bi bi-arrow-left"></i>
+            Back to my bookings
+        </a>
+        <div class="row g-4">
+            <section class="col-12 col-lg-7">
+                <div class="form-card">
+                    <div class="form-heading">
+                        <span class="form-icon">
+                            <i class="bi bi-shield-lock"></i>
+                        </span>
+                        <div>
+                            <span class="eyebrow eyebrow-muted">Moyasar test checkout</span>
+                            <h1>Complete your payment</h1>
+                            <p>Pay securely for this learning-space booking request.</p>
+                        </div>
+                    </div>
+                    <div class="demo-alert">
+                        <i class="bi bi-info-circle-fill"></i>
+                        <div>
+                            <strong>Test mode</strong>
+                            <p>No real payment is charged in test mode. Only the signed-in account that made this booking can pay it.</p>
+                        </div>
+                    </div>
+                    {# Show checkout when the gateway is configured #}
+                    {% if moyasar_ready %}
+
+                        {# Moyasar renders the card fields here #}
+                        <div class="mysr-form" id="moyasarForm"></div>
+                        <noscript>
+                            <p class="alert alert-warning">JavaScript is required to use the Moyasar payment form.</p>
+                        </noscript>
+                        <p class="secure-note">
+                            <i class="bi bi-lock-fill"></i>
+                            Card details are entered in Moyasar's secure payment form and are not stored by EduSpace.
+                        </p>
+                        <script src="https://cdn.jsdelivr.net/npm/moyasar-payment-form@2.3.1/dist/moyasar.umd.min.js"></script>
+                        {# Initialize checkout with the amount in halalas and booking identifiers #}
+                        <script>
+                            if (window.Moyasar) {
+                                Moyasar.init({
+                                    element: '#moyasarForm',
+                                    amount: {{ amount_minor }},
+                                    currency: 'SAR',
+                                    description: 'EduSpace booking #{{ booking.pk }}',
+                                    publishable_api_key: '{{ moyasar_publishable_key|escapejs }}',
+                                    callback_url: '{{ moyasar_callback_url|escapejs }}',
+                                    supported_networks: ['mada', 'visa', 'mastercard'],
+                                    methods: ['creditcard'],
+                                    language: '{{ moyasar_language }}',
+                                    metadata: {
+                                        eduspace_payment_id: '{{ payment.pk }}',
+                                        eduspace_booking_id: '{{ booking.pk }}',
+                                        eduspace_user_id: '{{ booking.organizer_id }}'
+                                    }
+                                });
+                            } else {
+                                document.getElementById('moyasarForm').innerHTML = '<p class="alert alert-danger">Could not load Moyasar. Refresh the page and try again.</p>';
+                            }
+                        </script>
+                    {% else %}
+                        {% if moyasar_language == "ar" %}
+                            <div class="alert alert-warning" role="status">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                <div>
+                                    <strong>إعداد الدفع التجريبي غير مكتمل</strong>
+                                    {% if not moyasar_publishable_configured %}
+                                        <p>أضف مفتاحي ميسر التجريبيين العام والسري إلى ملف .env في مجلد المشروع، ثم أعد تشغيل الموقع.</p>
+                                        <code>MOYASAR_PUBLISHABLE_KEY=pk_test_...</code>
+                                        <br>
+                                        <code>MOYASAR_SECRET_KEY=sk_test_...</code>
+                                    {% else %}
+                                        <p>المفتاح العام مضبوط، لكن يلزم المفتاح السري للتحقق من الدفع قبل تأكيد الحجز. أضف مفتاح sk_test من لوحة ميسر إلى ملف .env ثم أعد تشغيل الموقع.</p>
+                                        <code>MOYASAR_SECRET_KEY=sk_test_...</code>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-warning" role="status">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                <div>
+                                    <strong>Payment setup is incomplete</strong>
+                                    {% if not moyasar_publishable_configured %}
+                                        <p>Add your Moyasar test publishable and secret keys to the project's .env file, then restart the site.</p>
+                                        <code>MOYASAR_PUBLISHABLE_KEY=pk_test_...</code>
+                                        <br>
+                                        <code>MOYASAR_SECRET_KEY=sk_test_...</code>
+                                    {% else %}
+                                        <p>The public key is configured, but the secret key is needed to verify payment before confirming the booking. Add your sk_test key to .env, then restart the site.</p>
+                                        <code>MOYASAR_SECRET_KEY=sk_test_...</code>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </section>
+            <aside class="col-12 col-lg-5">
+
+                {# Booking details and order total #}
+                <div class="checkout-summary">
+                    <span class="eyebrow eyebrow-muted">Order summary</span>
+                    <h2>{{ booking.space.name }}</h2>
+                    <p>
+                        <i class="bi bi-calendar-event"></i>
+                        {{ booking.date|date:'M j, Y' }}
+                    </p>
+                    <p>
+                        <i class="bi bi-clock"></i>
+                        {{ booking.start_time|time:'H:i' }}–{{ booking.end_time|time:'H:i' }} · {{ booking.duration_hours|floatformat:2 }} hours
+                    </p>
+                    <p>
+                        <i class="bi bi-person-workspace"></i>
+                        {{ booking.get_activity_display }} · {{ booking.attendees }} attendees
+                    </p>
+                    <hr>
+                    <div class="summary-line">
+                        <span>Space rental</span>
+                        <span>{{ payment.amount|floatformat:2 }} SAR</span>
+                    </div>
+                    <div class="summary-line">
+                        <span>Platform fee</span>
+                        <span>0.00 SAR</span>
+                    </div>
+                    <div class="summary-line summary-total">
+                        <strong>Total</strong>
+                        <strong>{{ payment.amount|floatformat:2 }} SAR</strong>
+                    </div>
+                    <p class="secure-note">
+                        <i class="bi bi-patch-check-fill"></i>
+                        Payment status is confirmed by EduSpace with Moyasar before the booking is marked paid.
+                    </p>
+                </div>
+            </aside>
+        </div>
+    </div>
+{% endblock %}
