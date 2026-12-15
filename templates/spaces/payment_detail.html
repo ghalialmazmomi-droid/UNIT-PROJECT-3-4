@@ -1,0 +1,173 @@
+{% extends "spaces/base.html" %}
+{# Receipt details, payment attempts, and refunds #}
+{% block title %}
+    Payment receipt | EduSpace
+{% endblock %}
+{% block content %}
+    <div class="payment-page">
+        <header class="page-heading">
+            <div>
+                <span class="eyebrow eyebrow-muted">Payment record</span>
+                <h1>
+                    {% if payment.status == "paid" or payment.status == "partial" or payment.status == "refunded" %}
+                        Payment receipt
+                    {% else %}
+                        Payment details
+                    {% endif %}
+                </h1>
+                <p>Booking at {{ payment.booking.space.name }} · {{ payment.booking.date|date:'M j, Y' }}</p>
+            </div>
+            <button class="btn btn-outline-primary no-print" onclick="window.print()">
+                <i class="bi bi-printer"></i>
+                Print receipt
+            </button>
+        </header>
+        <div class="row g-4">
+            <section class="col-12 col-lg-7">
+                <article class="receipt-card">
+                    <div class="receipt-brand">
+                        <span class="brand-mark">
+                            <i class="bi bi-grid-1x2-fill"></i>
+                        </span>
+                        <strong>EduSpace</strong>
+                        <span class="status-pill payment-{{ payment.status }}">{{ payment.get_status_display }}</span>
+                    </div>
+                    <div class="receipt-total">
+                        <span>Amount</span>
+                        <strong>{{ payment.amount|floatformat:2 }} {{ payment.currency }}</strong>
+                        {% if payment.refunded_amount %}
+                            <small>Refunded: {{ payment.refunded_amount|floatformat:2 }} {{ payment.currency }}</small>
+                        {% endif %}
+                    </div>
+                    <dl class="receipt-details">
+                        <div>
+                            <dt>Booking</dt>
+                            <dd>
+                                {{ payment.booking.space.name }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Organizer</dt>
+                            <dd>
+                                {{ payment.booking.organizer.get_full_name|default:payment.booking.organizer.username }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Booking date & time</dt>
+                            <dd>
+                                {{ payment.booking.date|date:'M j, Y' }} · {{ payment.booking.start_time|time:'H:i' }}–{{ payment.booking.end_time|time:'H:i' }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Payment method</dt>
+                            <dd>
+                                {{ payment.payment_method_label|default:'Not paid' }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Transaction reference</dt>
+                            <dd>
+                                {{ payment.transaction_reference|default:'Not available' }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Paid at</dt>
+                            <dd>
+                                {{ payment.paid_at|date:'M j, Y, H:i'|default:'Not paid' }}
+                            </dd>
+                        </div>
+                    </dl>
+                    <p class="receipt-disclaimer">A paid status is recorded only after EduSpace verifies the transaction details directly with Moyasar. Refund requests still require host review.</p>
+                </article>
+                {% if attempts %}
+                    <section class="dashboard-section">
+                        <div class="section-heading">
+                            <div>
+                                <h2>Payment attempts</h2>
+                                <p>Full history for this booking.</p>
+                            </div>
+                        </div>
+                        <div class="attempt-list">
+                            {% for attempt in attempts %}
+                                <div>
+                                    <span class="status-pill payment-{{ attempt.status }}">{{ attempt.get_status_display }}</span>
+                                    <span>{{ attempt.get_method_display|default:attempt.method|title }}</span>
+                                    <span>{{ attempt.created_at|date:'M j, Y H:i' }}</span>
+                                    <code>{{ attempt.reference }}</code>
+                                    <small>{{ attempt.message }}</small>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </section>
+                {% endif %}
+            </section>
+            <aside class="col-12 col-lg-5">
+                {% if payment.booking.organizer_id == user.id and payment.status == "unpaid" %}
+                    {% if payment.booking.status == "approved" or payment.booking.status == "pending" %}
+                        <div class="booking-sidebar">
+                            <h2>Payment needed</h2>
+                            <p>Complete the Moyasar test checkout for this booking request.</p>
+                            <a class="btn btn-primary w-100"
+                                   href="{% url 'spaces:payment_checkout' payment.booking_id %}">Continue to checkout
+                            </a>
+                        </div>
+                    {% endif %}
+                {% endif %}
+                {% if payment.booking.organizer_id == user.id and payment.status == "paid" and payment.booking.status == "pending" %}
+                    <div class="booking-sidebar">
+                        <h2>Waiting for host approval</h2>
+                        <p>Your payment is confirmed. The host will now review your booking request.</p>
+                    </div>
+                {% endif %}
+                {% if payment.booking.organizer_id == user.id and payment.remaining_refundable > 0 and payment.status != "unpaid" and not has_pending_refund %}
+                    <div class="booking-sidebar">
+                        <h2>Request a refund</h2>
+                        <p>The host reviews this request. Approved refunds are sent through Moyasar.</p>
+                        <form method="post" action="{% url 'spaces:refund_request' payment.pk %}">
+                            {% csrf_token %}
+                            <label class="form-label" for="refundAmount">Amount (up to {{ payment.remaining_refundable|floatformat:2 }} SAR)</label>
+                            <input class="form-control mb-3"
+                                   id="refundAmount"
+                                   type="number"
+                                   name="amount"
+                                   min="0.01"
+                                   max="{{ payment.remaining_refundable }}"
+                                   step="0.01"
+                                   required>
+                            <label class="form-label" for="refundReason">Reason</label>
+                            <textarea class="form-control mb-3"
+                                      id="refundReason"
+                                      name="reason"
+                                      maxlength="500"
+                                      required></textarea>
+                            <button class="btn btn-outline-primary w-100"
+                                        type="submit">Send refund request
+                                    </button>
+                        </form>
+                    </div>
+                {% elif has_pending_refund and payment.booking.organizer_id == user.id %}
+                    <div class="booking-sidebar">
+                        <h2>Refund under review</h2>
+                        <p>Your request is waiting for the host to respond.</p>
+                    </div>
+                {% endif %}
+                {% if refunds %}
+                    <div class="booking-sidebar mt-3">
+                        <h2>Refund requests</h2>
+                        {# List refund requests linked to the payment #}
+                        {% for refund in refunds %}
+                            <div class="refund-row">
+                                <span class="status-pill status-{{ refund.status }}">{{ refund.get_status_display }}</span>
+                                <strong>{{ refund.amount|floatformat:2 }} SAR</strong>
+                                <p>{{ refund.reason }}</p>
+                                {% if refund.host_note %}
+                                    <small>{{ refund.host_note }}</small>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </aside>
+        </div>
+    </div>
+{% endblock %}
