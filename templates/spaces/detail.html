@@ -1,0 +1,226 @@
+{% extends "spaces/base.html" %}
+{# Venue details and availability #}
+{% load static %}
+{% block title %}
+    {{ space.name }} | EduSpace
+{% endblock %}
+{% block content %}
+    <nav aria-label="Breadcrumb" class="breadcrumb-wrap">
+        <a href="{% url 'spaces:home' %}">Home</a>
+        <i class="bi bi-chevron-right"></i>
+        <a href="{% url 'spaces:list' %}">Spaces</a>
+        <i class="bi bi-chevron-right"></i>
+        <span>{{ space.name }}</span>
+    </nav>
+    <section class="space-gallery"
+             aria-label="Photo gallery for {{ space.name }}"
+             id="spaceGallery">
+
+        {# Featured photo and photographer credit #}
+        <div class="gallery-featured">
+            <a class="gallery-main"
+               id="spaceGalleryLink"
+               href="{% if space.display_url %}{{ space.display_url }}{% else %}https://images.unsplash.com/photo-1758270704851-adff797a2010?auto=format&amp;fit=crop&amp;w=1800&amp;q=90{% endif %}"
+               target="_blank"
+               rel="noopener noreferrer">
+                {# Use the venue image or fall back to a category image #}
+                {% if space.display_url %}
+                    <img id="spaceGalleryMain"
+                         src="{{ space.display_url }}"
+                         alt="{{ space.name }} — {{ space.get_category_display }}"
+                         fetchpriority="high">
+                {% elif space.category == "classroom" %}
+                    <img id="spaceGalleryMain"
+                         src="https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&amp;fit=crop&amp;w=1800&amp;q=90"
+                         alt="Photograph of a classroom"
+                         fetchpriority="high">
+                {% elif space.category == "lab" %}
+                    <img id="spaceGalleryMain"
+                         src="https://images.unsplash.com/photo-1719159381981-1327b22aff9b?auto=format&amp;fit=crop&amp;w=1800&amp;q=90"
+                         alt="Photograph of a computer lab"
+                         fetchpriority="high">
+                {% elif space.category == "studio" %}
+                    <img id="spaceGalleryMain"
+                         src="https://images.unsplash.com/photo-1768464706302-4876d5be12f2?auto=format&amp;fit=crop&amp;w=1800&amp;q=90"
+                         alt="Photograph of an art studio"
+                         fetchpriority="high">
+                {% elif space.category == "workshop" %}
+                    <img id="spaceGalleryMain"
+                         src="https://images.unsplash.com/photo-1766932901295-d4185660341b?auto=format&amp;fit=crop&amp;w=1800&amp;q=90"
+                         alt="Photograph of a workshop"
+                         fetchpriority="high">
+                {% else %}
+                    <img id="spaceGalleryMain"
+                         src="https://images.unsplash.com/photo-1758270704851-adff797a2010?auto=format&amp;fit=crop&amp;w=1800&amp;q=90"
+                         alt="Photograph of a training hall"
+                         fetchpriority="high">
+                {% endif %}
+                <span class="gallery-main-hint">
+                    <i class="bi bi-arrows-fullscreen"></i>
+                    View full photo
+                </span>
+                <span class="category-badge">{{ space.get_category_display }}</span>
+            </a>
+            {% if space.photo_credit %}
+                <a class="detail-photo-credit"
+                   id="spaceGalleryCredit"
+                   href="{{ space.photo_credit_url }}"
+                   target="_blank"
+                       rel="noopener noreferrer">Photo by {{ space.photo_credit }}
+                </a>
+            {% else %}
+                <a class="detail-photo-credit" id="spaceGalleryCredit" hidden></a>
+            {% endif %}
+        </div>
+        <div class="gallery-side" aria-label="More photos of this space">
+            {# Gallery thumbnails control the featured image #}
+            {% for photo in photos %}
+                <button type="button"
+                        class="gallery-thumb"
+                        data-gallery-thumb
+                        data-src="{{ photo.display_url }}"
+                        data-alt="{{ photo.caption|default:space.name }}"
+                        data-credit="{{ photo.photo_credit }}"
+                        data-credit-url="{{ photo.photo_credit_url }}"
+                        aria-pressed="false"
+                        aria-label="Show photo: {{ photo.caption|default:space.name }}">
+                    <img src="{{ photo.display_url }}"
+                         alt="{{ photo.caption|default:space.name }}"
+                         loading="lazy">
+                    <span class="gallery-thumb-caption">{{ photo.caption|default:'More photos' }}</span>
+                </button>
+            {% empty %}
+                <div class="gallery-empty">
+                    <i class="bi bi-images"></i>
+                    <strong>No additional photos yet</strong>
+                    <span>The host can add room and equipment photos from the space editor.</span>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+    <div class="row g-5 detail-layout">
+        <section class="col-12 col-lg-8">
+            <div class="detail-title">
+                <div>
+                    <h1>{{ space.name }}</h1>
+                    <p>
+                        <i class="bi bi-geo-alt"></i>
+                        {{ space.address }}، {{ space.city }}
+                    </p>
+                </div>
+                <span class="capacity-tag">
+                    <i class="bi bi-people"></i>
+                    Up to {{ space.capacity }} people
+                </span>
+            </div>
+            <div class="detail-section">
+                <h2>About this space</h2>
+                <p class="detail-description">{{ space.description|linebreaksbr }}</p>
+            </div>
+            <div class="detail-section">
+                <h2>Equipment & amenities</h2>
+                <div class="amenity-list">
+                    {% for amenity in space.amenity_list %}
+                        <span>
+                            <i class="bi bi-check2"></i>
+                            {{ amenity }}
+                        </span>
+                    {% empty %}
+                        <span class="muted">No equipment details have been added.</span>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="detail-section">
+                <h2>Room layout</h2>
+                <p>{{ space.layout|default:'Ask the host about room setup.' }}</p>
+            </div>
+            <div class="detail-section">
+                <h2>Upcoming bookings</h2>
+                {# Show details for each upcoming booking #}
+                {% for booking in upcoming %}
+                    <div class="schedule-row">
+                        <span>{{ booking.date|date:'M j, Y' }}</span>
+                        <span>{{ booking.start_time|time:'H:i' }} – {{ booking.end_time|time:'H:i' }}</span>
+                    </div>
+                {% empty %}
+                    <p class="muted">No upcoming approved bookings are listed.</p>
+                {% endfor %}
+            </div>
+        </section>
+        <aside class="col-12 col-lg-4">
+            <div class="booking-sidebar">
+                <span class="eyebrow eyebrow-muted">Space details</span>
+                <div class="detail-price">
+                    <strong>{{ space.price_per_hour|floatformat:0 }}</strong>
+                    <span>SAR / hour</span>
+                </div>
+                <div class="sidebar-fact">
+                    <i class="bi bi-people"></i>
+                    <span>Capacity</span>
+                    <strong>{{ space.capacity }} people</strong>
+                </div>
+                <div class="sidebar-fact">
+                    <i class="bi bi-easel"></i>
+                    <span>Space type</span>
+                    <strong>{{ space.get_category_display }}</strong>
+                </div>
+                <div class="sidebar-fact">
+                    <i class="bi bi-person"></i>
+                    <span>Hosted by</span>
+                    <strong>{{ space.owner.first_name|default:space.owner.username }}</strong>
+                </div>
+                {# Show actions based on sign-in status #}
+                {% if user.is_authenticated %}
+                    {% if user.id == space.owner_id %}
+                        <a class="btn btn-outline-primary w-100"
+                               href="{% url 'spaces:update' space.pk %}">Manage your space
+                        </a>
+                    {% else %}
+                        <a class="btn btn-primary w-100"
+                           href="{% url 'spaces:book' space.pk %}">Request to book
+                            <i class="bi bi-arrow-up-right"></i>
+                        </a>
+                    {% endif %}
+                {% else %}
+                    <a class="btn btn-primary w-100"
+                           href="{% url 'accounts:login' %}?next={% url 'spaces:book' space.pk %}">Log in to book
+                    </a>
+                {% endif %}
+                <p class="privacy-note">
+                    <i class="bi bi-shield-check"></i>
+                    The host confirms your request before the booking is final.
+                </p>
+            </div>
+        </aside>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    {# Update the featured image and credit on thumbnail selection #}
+    <script>
+        (() => {
+            const gallery = document.getElementById('spaceGallery');
+            if (!gallery) return;
+            const mainImage = document.getElementById('spaceGalleryMain');
+            const mainLink = document.getElementById('spaceGalleryLink');
+            const mainCredit = document.getElementById('spaceGalleryCredit');
+            if (mainImage && mainLink) mainLink.href = mainImage.src;
+            gallery.querySelectorAll('[data-gallery-thumb]').forEach((thumb) => {
+                thumb.addEventListener('click', () => {
+                    mainImage.src = thumb.dataset.src;
+                    mainImage.alt = thumb.dataset.alt || '';
+                    mainLink.href = thumb.dataset.src;
+                    const credit = thumb.dataset.credit || '';
+                    const creditUrl = thumb.dataset.creditUrl || '';
+                    if (credit && creditUrl) {
+                        mainCredit.href = creditUrl;
+                        mainCredit.textContent = (document.documentElement.lang === 'ar' ? 'الصورة بعدسة ' : 'Photo by ') + credit;
+                        mainCredit.hidden = false;
+                    } else {
+                        mainCredit.hidden = true;
+                    }
+                    gallery.querySelectorAll('[data-gallery-thumb]').forEach((item) => item.setAttribute('aria-pressed', String(item === thumb)));
+                });
+            });
+        })();
+    </script>
+{% endblock %}
