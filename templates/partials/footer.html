@@ -1,0 +1,54 @@
+{# Footer links and copyright #}
+<footer class="site-footer" aria-label="Site footer">
+    <div class="container footer-container">
+        <div class="footer-main">
+            <section class="footer-brand-block">
+                <a class="brand footer-brand" href="{% url 'spaces:home' %}">
+                    <span class="brand-mark">
+                        <i class="bi bi-grid-1x2-fill"></i>
+                    </span>
+                    <span class="brand-name" translate="no">EduSpace</span>
+                </a>
+                <p>Learning spaces for ideas in motion.</p>
+            </section>
+
+            {# Quick links based on sign-in status #}
+            <nav class="footer-links" aria-label="Quick links">
+                <h2>Quick links</h2>
+                <a href="{% url 'spaces:list' %}">
+                    <i class="bi bi-search"></i>
+                    Browse spaces
+                </a>
+                {# Show links relevant to the current user #}
+                {% if user.is_authenticated %}
+                    <a href="{% url 'spaces:my_bookings' %}">
+                        <i class="bi bi-calendar2-check"></i>
+                        My bookings
+                    </a>
+                    <a href="{% url 'spaces:create' %}">
+                        <i class="bi bi-plus-circle"></i>
+                        List a space
+                    </a>
+                {% else %}
+                    <a href="{% url 'accounts:signup' %}">
+                        <i class="bi bi-person-plus"></i>
+                        Create an account
+                    </a>
+                {% endif %}
+            </nav>
+            <div class="footer-note">
+                <span class="footer-note-icon">
+                    <i class="bi bi-mortarboard"></i>
+                </span>
+                <p>Find the right space for your next class, course or workshop.</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>©
+                {% now "Y" %}
+                <span translate="no">EduSpace</span>
+            </span>
+            <span>Made for learning experiences</span>
+        </div>
+    </div>
+</footer>

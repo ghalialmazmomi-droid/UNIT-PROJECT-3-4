@@ -1,0 +1,73 @@
+{# Shared venue card for the homepage and search results #}
+<article class="space-card h-100">
+    <a class="space-card-image"
+       href="{% url 'spaces:detail' space.pk %}"
+       aria-label="View {{ space.name }}">
+        {# Use the venue image or fall back to a category image #}
+        {% if space.display_url %}
+            <img src="{{ space.display_url }}"
+                 alt="{{ space.name }} — {{ space.get_category_display }}"
+                 loading="lazy">
+        {% elif space.category == "classroom" %}
+            <img src="https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&amp;fit=crop&amp;w=1400&amp;q=85"
+                 alt="Photograph of a university classroom"
+                 loading="lazy">
+        {% elif space.category == "lab" %}
+            <img src="https://images.unsplash.com/photo-1719159381981-1327b22aff9b?auto=format&amp;fit=crop&amp;w=1400&amp;q=85"
+                 alt="Photograph of students in a computer lab"
+                 loading="lazy">
+        {% elif space.category == "studio" %}
+            <img src="https://images.unsplash.com/photo-1768464706302-4876d5be12f2?auto=format&amp;fit=crop&amp;w=1400&amp;q=85"
+                 alt="Photograph of an art studio"
+                 loading="lazy">
+        {% elif space.category == "workshop" %}
+            <img src="https://images.unsplash.com/photo-1766932901295-d4185660341b?auto=format&amp;fit=crop&amp;w=1400&amp;q=85"
+                 alt="Photograph of a creative workshop"
+                 loading="lazy">
+        {% else %}
+            <img src="https://images.unsplash.com/photo-1758270704851-adff797a2010?auto=format&amp;fit=crop&amp;w=1400&amp;q=85"
+                 alt="Photograph of a training hall"
+                 loading="lazy">
+        {% endif %}
+        <span class="category-badge">{{ space.get_category_display }}</span>
+        <span class="image-open">
+            <i class="bi bi-arrow-up-right"></i>
+        </span>
+    </a>
+    <div class="space-card-body">
+        <div class="card-meta">
+            <span>
+                <i class="bi bi-geo-alt"></i>
+                {{ space.city }}
+                {% if space.district %}
+                    ، {{ space.district }}
+                {% endif %}
+            </span>
+            <span>
+                <i class="bi bi-people"></i>
+                {{ space.capacity }}
+            </span>
+        </div>
+        <h3>
+            <a href="{% url 'spaces:detail' space.pk %}">{{ space.name }}</a>
+        </h3>
+        <p class="space-summary">{{ space.description|truncatewords:18 }}</p>
+        <div class="card-bottom">
+            <span class="price">
+                <strong>{{ space.price_per_hour|floatformat:0 }}</strong>
+                SAR
+                <small>/ hour</small>
+            </span>
+            <a class="btn btn-sm btn-card" href="{% url 'spaces:detail' space.pk %}">View details
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        {% if space.photo_credit %}
+            <a class="photo-credit"
+               href="{{ space.photo_credit_url }}"
+               target="_blank"
+                   rel="noopener noreferrer">Photo by {{ space.photo_credit }}
+            </a>
+        {% endif %}
+    </div>
+</article>
