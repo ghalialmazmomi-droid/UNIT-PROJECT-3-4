@@ -1,0 +1,96 @@
+{% extends "spaces/base.html" %}
+{# Review incoming bookings and record decisions #}
+{% block title %}
+    Booking requests | EduSpace
+{% endblock %}
+{% block content %}
+    <header class="page-heading">
+        <div>
+            <span class="eyebrow eyebrow-muted">Manage reservations</span>
+            <h1>Booking requests</h1>
+            <p>Review requests for the spaces you host.</p>
+        </div>
+    </header>
+    <form class="status-filter" method="get">
+        <label class="form-label" for="status">Status</label>
+        <select class="form-select" id="status" name="status">
+            <option value="">All statuses</option>
+            {# Populate the status options #}
+            {% for value,label in statuses %}
+                <option value="{{ value }}"
+                        {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn btn-outline-primary" type="submit">Filter</button>
+    </form>
+    <div class="row g-3">
+        {# Show booking details and actions #}
+        {% for booking in bookings %}
+            <div class="col-12 col-lg-6">
+                <article class="request-card">
+                    <div class="d-flex justify-content-between gap-2">
+                        <h2>{{ booking.space.name }}</h2>
+                        <span class="status-pill status-{{ booking.status }}">{{ booking.get_status_display }}</span>
+                    </div>
+                    <p>
+                        <i class="bi bi-person"></i>
+                        {{ booking.organizer.first_name|default:booking.organizer.username }} · {{ booking.get_activity_display }} · {{ booking.attendees }} attendees
+                    </p>
+                    <p>
+                        <i class="bi bi-calendar-event"></i>
+                        {{ booking.date|date:'M j, Y' }} · {{ booking.start_time|time:'H:i' }}–{{ booking.end_time|time:'H:i' }}
+                    </p>
+                    {% if booking.notes %}
+                        <p class="request-note">{{ booking.notes }}</p>
+                    {% endif %}
+                    {# Show host actions for eligible paid requests #}
+                    {% if booking.status == "pending" and booking.payment_record and booking.payment_record.status != "unpaid" and booking.payment_record.status != "refunded" and booking.payment_record.status != "cancelled" %}
+                        <p>
+                            <i class="bi bi-credit-card"></i>
+                            Payment received: {{ booking.payment_record.amount|floatformat:2 }} SAR
+                        </p>
+                        <div class="request-actions">
+                            <form method="post"
+                                  action="{% url 'spaces:booking_decision' booking.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="approve">
+                                <button class="btn btn-sm btn-primary"
+                                            type="submit">Approve
+                                        </button>
+                            </form>
+                            <form method="post"
+                                  action="{% url 'spaces:booking_decision' booking.pk %}"
+                                  data-confirm="Decline this request?">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="reject">
+                                <input type="text"
+                                       name="reason"
+                                       class="form-control form-control-sm"
+                                       placeholder="Reason (optional)"
+                                       aria-label="Decline reason">
+                                <button class="btn btn-sm btn-outline-danger mt-2"
+                                            type="submit">Decline
+                                        </button>
+                            </form>
+                        </div>
+                    {% elif booking.status == "pending" %}
+                        <p class="text-muted">
+                            <i class="bi bi-hourglass-split"></i>
+                            Awaiting customer payment before review.
+                        </p>
+                    {% endif %}
+                </article>
+            </div>
+        {% empty %}
+            <div class="col-12">
+
+                {# Show a message when there are no booking requests #}
+                <div class="empty-state">
+                    <i class="bi bi-inbox"></i>
+                    <h3>No requests found</h3>
+                    <p>Requests for your spaces will appear here.</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

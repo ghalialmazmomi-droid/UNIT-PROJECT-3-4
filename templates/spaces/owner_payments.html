@@ -1,0 +1,93 @@
+{% extends "spaces/base.html" %}
+{# Host revenue and payment status #}
+{% block title %}
+    Host payments | EduSpace
+{% endblock %}
+{% block content %}
+    <header class="page-heading">
+        <div>
+            <span class="eyebrow eyebrow-muted">Host billing</span>
+            <h1>Payments for my spaces</h1>
+            <p>Track demo collections, refunds and the net amount across your spaces.</p>
+        </div>
+    </header>
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-icon">
+                <i class="bi bi-cash-stack"></i>
+            </span>
+            <span>Net demo payments</span>
+            <strong>{{ totals.paid_total|floatformat:2 }} SAR</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon stat-warn">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </span>
+            <span>Demo refunds</span>
+            <strong>{{ totals.refund_total|default:0|floatformat:2 }} SAR</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon stat-blue">
+                <i class="bi bi-receipt"></i>
+            </span>
+            <span>Payment records</span>
+            <strong>{{ payments|length }}</strong>
+        </div>
+    </div>
+    <div class="demo-alert">
+        <i class="bi bi-info-circle-fill"></i>
+        <div>
+            <strong>Demo ledger only</strong>
+            <p>These are simulated amounts. This project does not collect money or transfer payouts.</p>
+        </div>
+    </div>
+    {% if payments %}
+        <div class="data-table-wrap table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Space / organizer</th>
+                        <th>Booking</th>
+                        <th>Amount</th>
+                        <th>Refunded</th>
+                        <th>Status</th>
+                        <th>Reference</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {# Show amount, status, and details link #}
+                    {% for payment in payments %}
+                        <tr>
+                            <td>
+                                <strong>{{ payment.booking.space.name }}</strong>
+                                <br>
+                                <small>{{ payment.booking.organizer.get_full_name|default:payment.booking.organizer.username }}</small>
+                            </td>
+                            <td>{{ payment.booking.date|date:'M j, Y' }} · {{ payment.booking.start_time|time:'H:i' }}</td>
+                            <td>{{ payment.amount|floatformat:2 }} SAR</td>
+                            <td>{{ payment.refunded_amount|floatformat:2 }} SAR</td>
+                            <td>
+                                <span class="status-pill payment-{{ payment.status }}">{{ payment.get_status_display }}</span>
+                            </td>
+                            <td>{{ payment.transaction_reference|default:'—' }}</td>
+                            <td>
+                                <a class="btn btn-sm btn-outline-primary"
+                                       href="{% url 'spaces:payment_detail' payment.pk %}">View record
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+
+        {# Show a message when there are no payments #}
+        <div class="empty-state">
+            <i class="bi bi-receipt"></i>
+            <h3>No payment records</h3>
+            <p>Approved booking payment records will appear here.</p>
+        </div>
+    {% endif %}
+{% endblock %}
