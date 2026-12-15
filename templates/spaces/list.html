@@ -1,0 +1,124 @@
+{% extends "spaces/base.html" %}
+{# Search and filter venues #}
+{% block title %}
+    Browse learning spaces | EduSpace
+{% endblock %}
+{% block content %}
+    <header class="page-heading">
+        <div>
+            <span class="eyebrow eyebrow-muted">Find a place to bring people together</span>
+            <h1>Explore learning spaces</h1>
+            <p>Compare the room, equipment and location before you book.</p>
+        </div>
+        <span class="heading-count">
+            <strong>{{ spaces|length }}</strong>
+            spaces
+        </span>
+    </header>
+    <div class="row g-4 browse-layout">
+        <aside class="col-12 col-lg-3">
+
+            {# Submit filters as URL query parameters #}
+            <form class="filter-panel" method="get">
+                <div class="filter-title">
+                    <h2>Filters</h2>
+                    <a href="{% url 'spaces:list' %}">Clear</a>
+                </div>
+                <label class="form-label" for="q">Search</label>
+                <input id="q"
+                       class="form-control mb-3"
+                       name="q"
+                       value="{{ filters.q }}"
+                       placeholder="Name or keyword">
+                <label class="form-label" for="city">City or district</label>
+                <input id="city"
+                       class="form-control mb-3"
+                       name="city"
+                       value="{{ filters.city }}"
+                       placeholder="e.g. Riyadh">
+                <label class="form-label" for="category">Space type</label>
+                <select class="form-select mb-3" id="category" name="category">
+                    <option value="">All types</option>
+                    {# Populate categories from the model choices #}
+                    {% for value,label in categories %}
+                        <option value="{{ value }}"
+                                {% if filters.category == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <label class="form-label" for="capacity">Minimum capacity</label>
+                <input class="form-control mb-3"
+                       id="capacity"
+                       name="capacity"
+                       type="number"
+                       min="1"
+                       value="{{ filters.capacity }}"
+                       placeholder="e.g. 12">
+                <label class="form-label" for="amenities">Equipment</label>
+                <input class="form-control mb-3"
+                       id="amenities"
+                       name="amenities"
+                       value="{{ filters.amenities }}"
+                       placeholder="e.g. projector">
+                <div class="filter-divider"></div>
+                <label class="form-label" for="date">Check availability</label>
+                <input class="form-control mb-2"
+                       id="date"
+                       name="date"
+                       type="date"
+                       value="{{ filters.date }}">
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small" for="startTime">From</label>
+                        <input class="form-control"
+                               id="startTime"
+                               name="start_time"
+                               type="time"
+                               value="{{ filters.start_time }}">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small" for="endTime">To</label>
+                        <input class="form-control"
+                               id="endTime"
+                               name="end_time"
+                               type="time"
+                               value="{{ filters.end_time }}">
+                    </div>
+                </div>
+                <button class="btn btn-primary w-100 mt-4" type="submit">
+                    Update results
+                    <i class="bi bi-arrow-right"></i>
+                </button>
+            </form>
+        </aside>
+        <section class="col-12 col-lg-9">
+            <div class="results-heading">
+                <span>Spaces for your next learning experience</span>
+                <span class="result-count">
+                    <i class="bi bi-grid"></i>
+                    {{ spaces|length }} results
+                </span>
+            </div>
+            <div class="row g-4">
+                {# Render each matching venue #}
+                {% for space in spaces %}
+                    <div class="col-12 col-md-6">
+                        {% include "partials/space_card.html" with space=space %}
+                    </div>
+                {% empty %}
+                    <div class="col-12">
+
+                        {# Show a message when no venues match #}
+                        <div class="empty-state">
+                            <i class="bi bi-search"></i>
+                            <h3>No matching spaces yet</h3>
+                            <p>Try another city or remove a filter to broaden your search.</p>
+                            <a class="btn btn-outline-primary"
+                                   href="{% url 'spaces:list' %}">Show all spaces
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+{% endblock %}
