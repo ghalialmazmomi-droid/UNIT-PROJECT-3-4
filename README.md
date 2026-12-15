@@ -1,32 +1,59 @@
 # EduSpace
 
-Django starter structure for the EduSpace learning-space booking project. This repository currently contains the initial project setup only; feature work will be added step by step.
+منصة Django لاستكشاف المساحات التعليمية وإدارتها. الواجهة تدعم العربية والإنجليزية، وتشمل حسابات المستخدمين، استعراض الأماكن وفلاتر البحث، ورفع صور المكان ومعرضه.
 
-## Project structure
+## بنية المشروع
 
-~~~text
-config/                 Django settings, ASGI/WSGI and root URLs
-spaces/                 Main Django app (models, views, forms and admin)
-spaces/migrations/      Database migrations
-templates/              Shared and app page templates
-static/                 CSS, JavaScript and images
-docs/                   Project documentation
-manage.py               Django management entry point
-requirements.txt        Python dependencies
-.env.example            Safe template for local environment variables
-~~~
+```text
+config/                   إعدادات Django وروابط المشروع
+accounts/                 التسجيل وتسجيل الدخول والخروج
+spaces/                   الأماكن التعليمية، الصور، البحث والإدارة
+spaces/migrations/        ترحيلات قاعدة بيانات الأماكن
+templates/                صفحات الموقع والأجزاء المشتركة عبر include
+static/                   CSS وJavaScript وملفات الواجهة الثابتة
+media/                    الصور المرفوعة محليًا، مستثناة من Git
+manage.py                 نقطة تشغيل أوامر Django
+requirements.txt          اعتماديات المشروع
+```
 
-## Local setup (PowerShell)
+## التشغيل محليًا على PowerShell
 
-~~~powershell
+```powershell
 py -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 python manage.py migrate
+python manage.py seed_demo_data  # optional local demo
 python manage.py runserver
-~~~
+```
 
-Open http://127.0.0.1:8000/. Create an admin account with python manage.py createsuperuser and open /admin/.
+افتح `http://127.0.0.1:8000/`. لإنشاء حساب مدير استخدم `python manage.py createsuperuser` ثم افتح `/admin/`.
 
-Keep .env, the virtual environment and the local SQLite database out of Git. Moyasar keys are placeholders for a later payment step; never commit the secret key.
+## الحسابات والتسجيل
+
+- التسجيل يتطلب اسم المستخدم والاسم الأول واسم العائلة والبريد الإلكتروني وكلمتي مرور متطابقتين.
+- لا يُنشأ سجل المستخدم إلا بعد نجاح التحقق من النموذج بالكامل. البريد الإلكتروني فريد دون اعتبار حالة الأحرف.
+- إنشاء الحساب يستخدم `User.objects.create_user`، لذلك تُخزن كلمة المرور على شكل تجزئة مملّحة، ويُسجل المستخدم دخوله بعد نجاح التسجيل.
+- التسجيل وإضافة المكان وصوره داخل معاملات قاعدة بيانات ذرية. إذا فشل حفظ أحد سجلات الصور لا تُحفظ سجلات قاعدة البيانات جزئيًا.
+- لا يطلب المستند المرفق رمز تحقق عبر البريد، لذلك لا يتضمن المشروع OTP.
+
+## البحث والصور
+
+- البحث النصي في `/spaces/` يستخدم `Q` للبحث بالاسم والوصف والتجهيزات والمدينة والحي.
+- يمكن تركيب البحث مع فلاتر المدينة/الحي والتصنيف والسعة المطلوبة.
+- الصور تستخدم `ImageField` وتتطلب Pillow. إعدادات الملفات المرفوعة موجودة في `MEDIA_URL` و`MEDIA_ROOT`، وتُخدم ملفات Media محليًا عند `DEBUG=True`.
+- ملفات `media/` وقاعدة SQLite المحلية و`.env` مستثناة من Git. لا ترفع بيانات مستخدمين أو ملفات بيئة إلى المستودع.
+
+## فحوصات المشروع
+
+```powershell
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test accounts spaces
+```
+
+## الحجوزات والدفع
+يتضمن تطبيق spaces إدارة الحجوزات والمدفوعات وطلبات الاسترداد. يتطلب اختبار ميسر ضبط MOYASAR_PUBLISHABLE_KEY وMOYASAR_SECRET_KEY بمفاتيح الاختبار في ملف .env المحلي وإعادة التشغيل. لا ترفع الملف إلى Git.
+تدعم الصور الرفع المحلي أو روابط الصور الخارجية. تُعرض الصورة المرفوعة أولاً عند وجود الاثنين.
+أمر seed_demo_data مخصص للعرض المحلي فقط ويضيف حسابات تجريبية بأسماء وكلمات مرور معروفة. لا تستخدمه في الإنتاج.
