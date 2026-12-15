@@ -1,0 +1,184 @@
+{% extends "spaces/base.html" %}
+{# Introduce the platform and help users find venues #}
+{% block title %}
+    EduSpace — Find a space for your next class
+{% endblock %}
+{% block content %}
+
+    {# Homepage hero and venue statistics #}
+    <section class="hero-section">
+        <div class="hero-copy">
+            <span class="eyebrow">
+                <span class="eyebrow-dot"></span>
+                A better place to learn together
+            </span>
+            <h1>
+                Make room for
+                <br>
+                <em>what’s next.</em>
+            </h1>
+            <p>Find inspiring classrooms, training halls, labs and creative studios for your next course or workshop.</p>
+            <div class="hero-actions">
+                <a class="btn btn-primary btn-lg" href="{% url 'spaces:list' %}">Explore spaces
+                    <i class="bi bi-arrow-up-right"></i>
+                </a>
+                <a class="hero-text-link" href="{% url 'spaces:create' %}">Share your space
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="hero-proof">
+                <span>
+                    <i class="bi bi-check-circle-fill"></i>
+                    {{ space_count }} spaces to explore
+                </span>
+                <span>
+                    <i class="bi bi-check-circle-fill"></i>
+                    Clear booking requests
+                </span>
+            </div>
+        </div>
+        <div class="hero-visual">
+            <img class="hero-photo"
+                 src="https://images.unsplash.com/photo-1758270704851-adff797a2010?auto=format&fit=crop&w=1400&q=85"
+                 alt="Instructor leading a class in a bright lecture room"
+                 fetchpriority="high">
+            <div class="hero-photo-shade"></div>
+            <div class="hero-image-caption">
+                <span class="caption-icon">
+                    <i class="bi bi-lightbulb"></i>
+                </span>
+                <span>
+                    <strong>Ideas need room.</strong>
+                    <small>Find a place to bring yours to life.</small>
+                </span>
+            </div>
+            <div class="hero-count">
+                <strong>{{ space_count }}</strong>
+                <span>spaces listed</span>
+                <i class="bi bi-arrow-up-right"></i>
+            </div>
+        </div>
+    </section>
+
+    {# Quick search by city and category #}
+    <section class="search-panel" aria-label="Search learning spaces">
+        <div class="search-intro">
+            <span class="search-icon">
+                <i class="bi bi-search"></i>
+            </span>
+            <div>
+                <strong>Find your space</strong>
+                <small>Start with a city and space type.</small>
+            </div>
+        </div>
+        <form method="get" action="{% url 'spaces:list' %}" class="search-form">
+            <div class="search-field">
+                <label for="homeCity">City</label>
+                <span class="search-control">
+                    <i class="bi bi-geo-alt"></i>
+                    <input id="homeCity" name="city" placeholder="Where are you looking?">
+                </span>
+            </div>
+            <div class="search-field">
+                <label for="homeCategory">Space type</label>
+                <select class="form-select" name="category" id="homeCategory">
+                    <option value="">All space types</option>
+                    {# Read category values and labels from the model #}
+                    {% for value,label in categories %}
+                        <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button class="btn btn-primary search-submit" type="submit">
+                Search spaces
+                <i class="bi bi-arrow-up-right"></i>
+            </button>
+        </form>
+    </section>
+
+    {# Show categories and featured venues #}
+    <section class="section-block">
+        <div class="section-heading">
+            <div>
+                <span class="eyebrow eyebrow-muted">Find your kind of space</span>
+                <h2>Places built for learning</h2>
+                <p>From focused study sessions to hands-on workshops.</p>
+            </div>
+            <a href="{% url 'spaces:list' %}" class="text-link">Browse all
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        <div class="category-grid">
+            {# Loop through venue categories #}
+            {% for value,label in categories %}
+                <a class="category-tile category-{{ value }}"
+                   href="{% url 'spaces:list' %}?category={{ value }}">
+                    <span class="category-icon">
+                        <i class="bi {% if value == 'training' %}bi-easel{% elif value == 'classroom' %}bi-mortarboard{% elif value == 'lab' %}bi-cpu{% elif value == 'studio' %}bi-camera{% else %}bi-tools{% endif %}"></i>
+                    </span>
+                    <span class="category-label">{{ label }}</span>
+                    <small>
+                        {% if value == "training" %}
+                            Courses & seminars
+                        {% elif value == "classroom" %}
+                            Classes & tutoring
+                        {% elif value == "lab" %}
+                            Technology & science
+                        {% elif value == "studio" %}
+                            Art & media
+                        {% else %}
+                            Make & practice
+                        {% endif %}
+                    </small>
+                    <i class="bi bi-arrow-up-right tile-arrow"></i>
+                </a>
+            {% endfor %}
+        </div>
+    </section>
+    <section class="section-block featured-block">
+        <div class="section-heading">
+            <div>
+                <span class="eyebrow eyebrow-muted">A few good places to start</span>
+                <h2>Spaces worth exploring</h2>
+                <p>Real examples across classrooms, labs and creative spaces.</p>
+            </div>
+            <a href="{% url 'spaces:list' %}" class="text-link">See every space
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        <div class="row g-4">
+            {# Render featured venue cards #}
+            {% for space in featured %}
+                <div class="col-12 col-md-6 col-lg-4">
+                    {% include "partials/space_card.html" with space=space %}
+                </div>
+            {% empty %}
+                <div class="col-12">
+
+                    {# Show a message when no venues are available #}
+                    <div class="empty-state">
+                        <i class="bi bi-building"></i>
+                        <h3>Your next learning space starts here</h3>
+                        <p>Be the first host to list a space.</p>
+                        <a class="btn btn-outline-primary"
+                               href="{% url 'spaces:create' %}">List a space
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+    <section class="owner-cta">
+        <div class="owner-cta-mark">
+            <i class="bi bi-buildings"></i>
+        </div>
+        <div class="owner-cta-copy">
+            <span class="eyebrow">For space owners</span>
+            <h2>Your space can spark someone’s next idea.</h2>
+            <p>Share the details, manage booking requests, and welcome new learning experiences.</p>
+        </div>
+        <a href="{% url 'spaces:create' %}" class="btn btn-light btn-lg">List your space
+            <i class="bi bi-arrow-up-right"></i>
+        </a>
+    </section>
+{% endblock %}
