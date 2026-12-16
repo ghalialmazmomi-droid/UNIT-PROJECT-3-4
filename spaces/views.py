@@ -143,14 +143,22 @@ def space_list(request):
     start_time = request.GET.get("start_time", "")
     end_time = request.GET.get("end_time", "")
     availability_error = ""
-    parsed_booking_date = parse_date(booking_date) if booking_date else None
-    parsed_start_time = parse_time(start_time) if start_time else None
-    parsed_end_time = parse_time(end_time) if end_time else None
-    if booking_date and start_time and end_time:
+    now = timezone.localtime()
+    try:
+        parsed_booking_date = parse_date(booking_date)
+        parsed_start_time = parse_time(start_time)
+        parsed_end_time = parse_time(end_time)
+    except ValueError:
+        parsed_booking_date = None
+    if start_time or end_time:
         if (
             not parsed_booking_date
+            or parsed_booking_date < now.date()
             or not parsed_start_time
             or not parsed_end_time
+            or start_time != parsed_start_time.strftime("%H:00")
+            or end_time != parsed_end_time.strftime("%H:00")
+            or (parsed_booking_date == now.date() and parsed_start_time <= now.time())
             or parsed_end_time <= parsed_start_time
             or parsed_start_time < datetime_time(8, 0)
             or parsed_end_time > datetime_time(22, 0)
@@ -220,9 +228,9 @@ def space_detail(request, pk):
     closing_minutes = 22 * 60
     availability_cutoff = opening_minutes
     if selected_date == today:
-        availability_cutoff = max(
-            opening_minutes, current_time.hour * 60 + current_time.minute + 1
-        )
+        current_minutes = current_time.hour * 60 + current_time.minute
+        next_full_hour = (current_minutes // 60 + 1) * 60
+        availability_cutoff = max(opening_minutes, next_full_hour)
 
     def add_available_range(start_minute, end_minute):
         if end_minute <= start_minute:
@@ -239,17 +247,22 @@ def space_detail(request, pk):
                 )
             start_minute = past_end
         if end_minute > start_minute:
-            latest_start = end_minute - 1
-            schedule.append(
-                {
-                    "kind": "available",
-                    "start": datetime_time(start_minute // 60, start_minute % 60),
-                    "end": datetime_time(end_minute // 60, end_minute % 60),
-                    "latest_start": datetime_time(
-                        latest_start // 60, latest_start % 60
-                    ),
-                }
-            )
+            first_hour = (start_minute + 59) // 60
+            last_hour = end_minute // 60
+            if last_hour > first_hour:
+                schedule.append(
+                    {
+                        "kind": "available",
+                        "start": datetime_time(
+                            start_minute // 60, start_minute % 60
+                        ),
+                        "end": datetime_time(end_minute // 60, end_minute % 60),
+                        "hours": [
+                            datetime_time(hour, 0)
+                            for hour in range(first_hour, last_hour + 1)
+                        ],
+                    }
+                )
 
     cursor = opening_minutes
     for booking in day_bookings:
@@ -313,6 +326,8 @@ def booking_create(request, pk):
             and initial_date >= timezone.localdate()
             and initial_start
             and initial_end
+            and initial_start.minute == 0
+            and initial_end.minute == 0
             and initial_start >= datetime_time(8, 0)
             and initial_end <= datetime_time(22, 0)
             and initial_end > initial_start

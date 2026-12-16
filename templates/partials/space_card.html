@@ -58,9 +58,17 @@
                 SAR
                 <small>/ hour</small>
             </span>
-            <a class="btn btn-sm btn-card" href="{% url 'spaces:detail' space.pk %}">View details
-                <i class="bi bi-arrow-right"></i>
-            </a>
+            {% if filters.date and filters.start_time and filters.end_time %}
+                <a class="btn btn-sm btn-primary"
+                   href="{% url 'spaces:book' space.pk %}?date={{ filters.date|urlencode }}&amp;start_time={{ filters.start_time|urlencode }}&amp;end_time={{ filters.end_time|urlencode }}">
+                    Choose now
+                    <i class="bi bi-arrow-up-right"></i>
+                </a>
+            {% else %}
+                <a class="btn btn-sm btn-card" href="{% url 'spaces:detail' space.pk %}">View details
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            {% endif %}
         </div>
         {% if space.photo_credit %}
             <a class="photo-credit"

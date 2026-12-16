@@ -1,55 +1,123 @@
 {% extends "spaces/base.html" %}
-{# Moyasar test checkout #}
+{# Review the booking and pay through Moyasar #}
 {% block title %}
-    Secure checkout | EduSpace
+    Review and payment | EduSpace
 {% endblock %}
 {% block extra_head %}
-    {# Load payment assets when the gateway is configured #}
     {% if moyasar_ready %}
         <link rel="stylesheet"
               href="https://cdn.jsdelivr.net/npm/moyasar-payment-form@2.3.1/dist/moyasar.css">
     {% endif %}
 {% endblock %}
 {% block content %}
-    <div class="form-page payment-page">
-        <a class="back-link" href="{% url 'spaces:my_bookings' %}">
-            <i class="bi bi-arrow-left"></i>
-            Back to my bookings
+    <main class="checkout-page">
+        <a class="checkout-back" href="{{ booking.space.get_absolute_url }}">
+            <i class="bi bi-arrow-right"></i>
+            Back to space
         </a>
-        <div class="row g-4">
-            <section class="col-12 col-lg-7">
-                <div class="form-card">
-                    <div class="form-heading">
-                        <span class="form-icon">
-                            <i class="bi bi-shield-lock"></i>
-                        </span>
+        <div class="checkout-layout">
+            <aside class="checkout-property-card">
+                <div class="checkout-property-image">
+                    {% if booking.space.display_url %}
+                        <img src="{{ booking.space.display_url }}"
+                             alt="{{ booking.space.name }}"
+                             fetchpriority="high">
+                    {% elif booking.space.category == "classroom" %}
+                        <img src="https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&amp;fit=crop&amp;w=1200&amp;q=85"
+                             alt="Classroom space">
+                    {% elif booking.space.category == "lab" %}
+                        <img src="https://images.unsplash.com/photo-1719159381981-1327b22aff9b?auto=format&amp;fit=crop&amp;w=1200&amp;q=85"
+                             alt="Computer and science lab">
+                    {% elif booking.space.category == "studio" %}
+                        <img src="https://images.unsplash.com/photo-1768464706302-4876d5be12f2?auto=format&amp;fit=crop&amp;w=1200&amp;q=85"
+                             alt="Creative studio">
+                    {% elif booking.space.category == "workshop" %}
+                        <img src="https://images.unsplash.com/photo-1766932901295-d4185660341b?auto=format&amp;fit=crop&amp;w=1200&amp;q=85"
+                             alt="Workshop space">
+                    {% else %}
+                        <img src="https://images.unsplash.com/photo-1758270704851-adff797a2010?auto=format&amp;fit=crop&amp;w=1200&amp;q=85"
+                             alt="Training hall">
+                    {% endif %}
+                </div>
+                <div class="checkout-property-info">
+                    <span class="eyebrow eyebrow-muted">Booking summary</span>
+                    <h2>{{ booking.space.name }}</h2>
+                    <p class="checkout-location">
+                        <i class="bi bi-geo-alt-fill"></i>
+                        {{ booking.space.city }}{% if booking.space.district %} · {{ booking.space.district }}{% endif %}
+                    </p>
+                    <div class="checkout-property-facts">
+                        <span><i class="bi bi-people-fill"></i> {{ booking.attendees }} attendees</span>
+                        <span><i class="bi bi-mortarboard-fill"></i> {{ booking.get_activity_display }}</span>
+                    </div>
+                    <div class="checkout-dates">
                         <div>
-                            <span class="eyebrow eyebrow-muted">Moyasar test checkout</span>
-                            <h1>Complete your payment</h1>
-                            <p>Pay securely for this learning-space booking request.</p>
+                            <span>Booking date</span>
+                            <strong>{{ booking.date|date:'Y/m/d' }}</strong>
                         </div>
+                        <div>
+                            <span>Time</span>
+                            <strong dir="ltr">{{ booking.start_time|time:'H:i' }}–{{ booking.end_time|time:'H:i' }}</strong>
+                        </div>
+                    </div>
+                    <p class="checkout-rate">
+                        <strong>{{ booking.space.price_per_hour|floatformat:2 }} SAR</strong>
+                        <span>/ hour · {{ booking.duration_hours|floatformat:0 }} hours</span>
+                    </p>
+                    <div class="checkout-total">
+                        <span>Total due now</span>
+                        <strong>{{ payment.amount|floatformat:2 }} SAR</strong>
+                    </div>
+                </div>
+            </aside>
+
+            <section class="checkout-main-card">
+                <div class="checkout-title-row">
+                    <span class="checkout-title-icon"><i class="bi bi-shield-check"></i></span>
+                    <div>
+                        <span class="eyebrow eyebrow-muted">EduSpace checkout</span>
+                        <h1>Review and payment</h1>
+                        <p>Check your booking details and complete the payment securely.</p>
+                    </div>
+                </div>
+
+                <div class="checkout-lines">
+                    <div class="summary-line">
+                        <span>Space rental · {{ booking.duration_hours|floatformat:0 }} hours</span>
+                        <span>{{ payment.amount|floatformat:2 }} SAR</span>
+                    </div>
+                    <div class="summary-line">
+                        <span>Platform fee</span>
+                        <span>0.00 SAR</span>
+                    </div>
+                    <div class="summary-line summary-total">
+                        <strong>Total</strong>
+                        <strong>{{ payment.amount|floatformat:2 }} SAR</strong>
+                    </div>
+                </div>
+
+                <section class="checkout-payment-section" aria-labelledby="paymentHeading">
+                    <div class="checkout-payment-heading">
+                        <h2 id="paymentHeading">Payment method</h2>
+                        <span><i class="bi bi-lock-fill"></i> Secure payment</span>
                     </div>
                     <div class="demo-alert">
                         <i class="bi bi-info-circle-fill"></i>
                         <div>
                             <strong>Test mode</strong>
-                            <p>No real payment is charged in test mode. Only the signed-in account that made this booking can pay it.</p>
+                            <p>No real payment is charged. Only the account that created this booking can pay.</p>
                         </div>
                     </div>
-                    {# Show checkout when the gateway is configured #}
                     {% if moyasar_ready %}
-
-                        {# Moyasar renders the card fields here #}
                         <div class="mysr-form" id="moyasarForm"></div>
                         <noscript>
                             <p class="alert alert-warning">JavaScript is required to use the Moyasar payment form.</p>
                         </noscript>
                         <p class="secure-note">
                             <i class="bi bi-lock-fill"></i>
-                            Card details are entered in Moyasar's secure payment form and are not stored by EduSpace.
+                            Card details are entered securely through Moyasar and are not stored by EduSpace.
                         </p>
                         <script src="https://cdn.jsdelivr.net/npm/moyasar-payment-form@2.3.1/dist/moyasar.umd.min.js"></script>
-                        {# Initialize checkout with the amount in halalas and booking identifiers #}
                         <script>
                             if (window.Moyasar) {
                                 Moyasar.init({
@@ -81,8 +149,7 @@
                                     <strong>إعداد الدفع التجريبي غير مكتمل</strong>
                                     {% if not moyasar_publishable_configured %}
                                         <p>أضف مفتاحي ميسر التجريبيين العام والسري إلى ملف .env في مجلد المشروع، ثم أعد تشغيل الموقع.</p>
-                                        <code>MOYASAR_PUBLISHABLE_KEY=pk_test_...</code>
-                                        <br>
+                                        <code>MOYASAR_PUBLISHABLE_KEY=pk_test_...</code><br>
                                         <code>MOYASAR_SECRET_KEY=sk_test_...</code>
                                     {% else %}
                                         <p>المفتاح العام مضبوط، لكن يلزم المفتاح السري للتحقق من الدفع قبل تأكيد الحجز. أضف مفتاح sk_test من لوحة ميسر إلى ملف .env ثم أعد تشغيل الموقع.</p>
@@ -97,8 +164,7 @@
                                     <strong>Payment setup is incomplete</strong>
                                     {% if not moyasar_publishable_configured %}
                                         <p>Add your Moyasar test publishable and secret keys to the project's .env file, then restart the site.</p>
-                                        <code>MOYASAR_PUBLISHABLE_KEY=pk_test_...</code>
-                                        <br>
+                                        <code>MOYASAR_PUBLISHABLE_KEY=pk_test_...</code><br>
                                         <code>MOYASAR_SECRET_KEY=sk_test_...</code>
                                     {% else %}
                                         <p>The public key is configured, but the secret key is needed to verify payment before confirming the booking. Add your sk_test key to .env, then restart the site.</p>
@@ -108,45 +174,13 @@
                             </div>
                         {% endif %}
                     {% endif %}
+                </section>
+
+                <div class="checkout-approval-note">
+                    <i class="bi bi-patch-check-fill"></i>
+                    <p>After payment, the host reviews your request. Your booking is confirmed when the host approves it.</p>
                 </div>
             </section>
-            <aside class="col-12 col-lg-5">
-
-                {# Booking details and order total #}
-                <div class="checkout-summary">
-                    <span class="eyebrow eyebrow-muted">Order summary</span>
-                    <h2>{{ booking.space.name }}</h2>
-                    <p>
-                        <i class="bi bi-calendar-event"></i>
-                        {{ booking.date|date:'M j, Y' }}
-                    </p>
-                    <p>
-                        <i class="bi bi-clock"></i>
-                        {{ booking.start_time|time:'H:i' }}–{{ booking.end_time|time:'H:i' }} · {{ booking.duration_hours|floatformat:2 }} hours
-                    </p>
-                    <p>
-                        <i class="bi bi-person-workspace"></i>
-                        {{ booking.get_activity_display }} · {{ booking.attendees }} attendees
-                    </p>
-                    <hr>
-                    <div class="summary-line">
-                        <span>Space rental</span>
-                        <span>{{ payment.amount|floatformat:2 }} SAR</span>
-                    </div>
-                    <div class="summary-line">
-                        <span>Platform fee</span>
-                        <span>0.00 SAR</span>
-                    </div>
-                    <div class="summary-line summary-total">
-                        <strong>Total</strong>
-                        <strong>{{ payment.amount|floatformat:2 }} SAR</strong>
-                    </div>
-                    <p class="secure-note">
-                        <i class="bi bi-patch-check-fill"></i>
-                        Payment status is confirmed by EduSpace with Moyasar before the booking is marked paid.
-                    </p>
-                </div>
-            </aside>
         </div>
-    </div>
+    </main>
 {% endblock %}

@@ -136,31 +136,39 @@
                         <span>{{ slot.start|time:'H:i' }} – {{ slot.end|time:'H:i' }}</span>
                     </div>
                     {% if slot.kind == "available" %}
-                        <form method="get"
-                              action="{% url 'spaces:book' space.pk %}"
-                              class="availability-range-form"
-                              data-time-range
-                              data-range-start="{{ slot.start|time:'H:i' }}"
-                              data-range-end="{{ slot.end|time:'H:i' }}">
-                            <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
-                            <label>
-                                <span>From</span>
-                                <input type="time"
-                                       name="start_time"
-                                       min="{{ slot.start|time:'H:i' }}"
-                                       max="{{ slot.latest_start|time:'H:i' }}"
-                                       required>
-                            </label>
-                            <label>
-                                <span>To</span>
-                                <input type="time"
-                                       name="end_time"
-                                       min="{{ slot.start|time:'H:i' }}"
-                                       max="{{ slot.end|time:'H:i' }}"
-                                       required>
-                            </label>
-                            <button class="btn btn-primary" type="submit">Choose time</button>
-                        </form>
+                        <button class="btn btn-primary availability-range-toggle"
+                                type="button"
+                                data-hour-toggle
+                                aria-expanded="false">
+                            Choose time
+                        </button>
+                        <div class="hour-picker"
+                             data-hour-picker
+                             data-book-url="{% url 'spaces:book' space.pk %}"
+                             data-selected-date="{{ selected_date|date:'Y-m-d' }}"
+                             hidden>
+                            <p class="hour-picker-message" data-hour-message>
+                                Select a start hour, then a later end hour.
+                            </p>
+                            <div class="hour-picker-grid">
+                                {% for hour in slot.hours %}
+                                    <button class="hour-choice"
+                                            type="button"
+                                            data-hour-index="{{ forloop.counter0 }}"
+                                            data-hour="{{ hour|time:'H:i' }}"
+                                            aria-pressed="false">
+                                        {{ hour|time:'H:i' }}
+                                    </button>
+                                {% endfor %}
+                            </div>
+                            <button class="btn btn-primary hour-picker-continue"
+                                    type="button"
+                                    data-hour-continue
+                                    disabled>
+                                Continue to booking
+                                <i class="bi bi-arrow-up-right"></i>
+                            </button>
+                        </div>
                     {% endif %}
                 </article>
             {% empty %}
