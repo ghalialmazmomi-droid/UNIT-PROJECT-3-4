@@ -2,6 +2,7 @@ from datetime import date, time as datetime_time
 from decimal import Decimal, InvalidOperation
 import base64
 import json
+import logging
 import uuid
 from urllib.error import HTTPError, URLError
 from urllib.request import Request as URLRequest, urlopen
@@ -21,6 +22,8 @@ from django.views.decorators.http import require_POST
 
 from .forms import BookingForm, SpaceForm, SpacePhotoFormSet
 from .models import Booking, Payment, PaymentAttempt, RefundRequest, Space
+
+logger = logging.getLogger(__name__)
 
 
 # Store the language in the session and prevent external redirects
@@ -433,7 +436,11 @@ def _fetch_moyasar_payment(gateway_payment_id):
     ).decode("ascii")
     api_request = URLRequest(
         f"https://api.moyasar.com/v1/payments/{gateway_payment_id}",
-        headers={"Authorization": f"Basic {credentials}", "Accept": "application/json"},
+        headers={
+            "Authorization": f"Basic {credentials}",
+            "Accept": "application/json",
+            "User-Agent": "EduSpace/1.0 (Django payment verification)",
+        },
         method="GET",
     )
     with urlopen(api_request, timeout=12) as response:
@@ -477,7 +484,29 @@ def moyasar_callback(request, booking_id):
 
     try:
         gateway_payment = _fetch_moyasar_payment(gateway_payment_id)
-    except (HTTPError, URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError):
+    except HTTPError as error:
+        logger.warning("Moyasar payment verification returned HTTP %s.", error.code)
+        messages.error(
+            request,
+            "We could not verify the payment with Moyasar. Please retry or contact the site administrator.",
+        )
+        return redirect("spaces:payment_checkout", booking_id=booking.pk)
+    except URLError as error:
+        logger.warning("Moyasar payment verification network error: %s", error.reason)
+        messages.error(
+            request,
+            "We could not verify the payment with Moyasar. Please retry or contact the site administrator.",
+        )
+        return redirect("spaces:payment_checkout", booking_id=booking.pk)
+    except (TimeoutError, OSError) as error:
+        logger.warning("Moyasar payment verification connection error: %s", error)
+        messages.error(
+            request,
+            "We could not verify the payment with Moyasar. Please retry or contact the site administrator.",
+        )
+        return redirect("spaces:payment_checkout", booking_id=booking.pk)
+    except (ValueError, json.JSONDecodeError):
+        logger.exception("Moyasar payment verification returned an invalid response.")
         messages.error(
             request,
             "We could not verify the payment with Moyasar. Please retry or contact the site administrator.",

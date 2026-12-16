@@ -149,11 +149,11 @@
                                     <strong>إعداد الدفع التجريبي غير مكتمل</strong>
                                     {% if not moyasar_publishable_configured %}
                                         <p>أضف مفتاحي ميسر التجريبيين العام والسري إلى ملف .env في مجلد المشروع، ثم أعد تشغيل الموقع.</p>
-                                        <code>MOYASAR_PUBLISHABLE_KEY=pk_test_...</code><br>
-                                        <code>MOYASAR_SECRET_KEY=sk_test_...</code>
+                                        <code translate="no">MOYASAR_PUBLISHABLE_KEY=pk_test_...</code><br>
+                                        <code translate="no">MOYASAR_SECRET_KEY=sk_test_...</code>
                                     {% else %}
                                         <p>المفتاح العام مضبوط، لكن يلزم المفتاح السري للتحقق من الدفع قبل تأكيد الحجز. أضف مفتاح sk_test من لوحة ميسر إلى ملف .env ثم أعد تشغيل الموقع.</p>
-                                        <code>MOYASAR_SECRET_KEY=sk_test_...</code>
+                                        <code translate="no">MOYASAR_SECRET_KEY=sk_test_...</code>
                                     {% endif %}
                                 </div>
                             </div>
@@ -164,11 +164,11 @@
                                     <strong>Payment setup is incomplete</strong>
                                     {% if not moyasar_publishable_configured %}
                                         <p>Add your Moyasar test publishable and secret keys to the project's .env file, then restart the site.</p>
-                                        <code>MOYASAR_PUBLISHABLE_KEY=pk_test_...</code><br>
-                                        <code>MOYASAR_SECRET_KEY=sk_test_...</code>
+                                        <code translate="no">MOYASAR_PUBLISHABLE_KEY=pk_test_...</code><br>
+                                        <code translate="no">MOYASAR_SECRET_KEY=sk_test_...</code>
                                     {% else %}
                                         <p>The public key is configured, but the secret key is needed to verify payment before confirming the booking. Add your sk_test key to .env, then restart the site.</p>
-                                        <code>MOYASAR_SECRET_KEY=sk_test_...</code>
+                                        <code translate="no">MOYASAR_SECRET_KEY=sk_test_...</code>
                                     {% endif %}
                                 </div>
                             </div>
