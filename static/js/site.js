@@ -214,71 +214,53 @@
         refresh();
     });
 
-    // Choose full-hour boundaries inside an available period
-    document.querySelectorAll('[data-hour-picker]').forEach((picker) => {
-        const range = picker.closest('.availability-range');
-        const toggle = range.querySelector('[data-hour-toggle]');
-        const choices = Array.from(picker.querySelectorAll('.hour-choice'));
-        const message = picker.querySelector('[data-hour-message]');
-        const continueButton = picker.querySelector('[data-hour-continue]');
-        const arabic = root.lang === 'ar';
-        let startIndex = null;
-        let endIndex = null;
+    // Open the compact date calendar on demand
+    document.querySelectorAll('[data-availability-calendar]').forEach((dialog) => {
+        const openButton = document.querySelector('[data-calendar-open]');
+        const closeButton = dialog.querySelector('[data-calendar-close]');
+        if (!openButton || !closeButton) return;
 
-        toggle.addEventListener('click', () => {
-            picker.hidden = !picker.hidden;
-            toggle.setAttribute('aria-expanded', String(!picker.hidden));
+        openButton.addEventListener('click', () => dialog.showModal());
+        closeButton.addEventListener('click', () => dialog.close());
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) dialog.close();
         });
 
-        const updateSelection = () => {
-            choices.forEach((choice, index) => {
-                const selected = startIndex !== null && endIndex !== null &&
-                    index >= startIndex && index <= endIndex;
-                choice.classList.toggle('is-selected', selected);
-                choice.classList.toggle('is-start', index === startIndex);
-                choice.classList.toggle('is-end', index === endIndex);
-                choice.setAttribute('aria-pressed', String(selected || index === startIndex));
-            });
-
-            const ready = startIndex !== null && endIndex !== null;
-            continueButton.disabled = !ready;
-            if (ready) {
-                message.textContent = arabic ?
-                    `الوقت المحدد: من ${choices[startIndex].dataset.hour} إلى ${choices[endIndex].dataset.hour}` :
-                    `Selected time: ${choices[startIndex].dataset.hour} to ${choices[endIndex].dataset.hour}`;
-            } else if (startIndex !== null) {
-                message.textContent = arabic ?
-                    `البداية ${choices[startIndex].dataset.hour}. اختر ساعة نهاية بعدها.` :
-                    `Start at ${choices[startIndex].dataset.hour}. Choose a later end hour.`;
-            } else {
-                message.textContent = arabic ?
-                    'اختر ساعة البداية ثم ساعة نهاية بعدها.' :
-                    'Select a start hour, then a later end hour.';
-            }
-        };
-
-        choices.forEach((choice, index) => {
-            choice.addEventListener('click', () => {
-                if (startIndex === null || endIndex !== null) {
-                    startIndex = index;
-                    endIndex = null;
-                } else if (index <= startIndex) {
-                    startIndex = index;
-                } else {
-                    endIndex = index;
-                }
-                updateSelection();
-            });
-        });
-
-        continueButton.addEventListener('click', () => {
-            if (startIndex === null || endIndex === null) return;
-            const destination = new URL(picker.dataset.bookUrl, window.location.origin);
-            destination.searchParams.set('date', picker.dataset.selectedDate);
-            destination.searchParams.set('start_time', choices[startIndex].dataset.hour);
-            destination.searchParams.set('end_time', choices[endIndex].dataset.hour);
-            window.location.assign(destination.toString());
-        });
+        if (dialog.hasAttribute('open')) {
+            dialog.removeAttribute('open');
+            dialog.showModal();
+        }
     });
 
+    // Limit end times to the same continuous availability window.
+    const form = document.querySelector('[data-booking-hours]');
+    if (form) {
+        const start = form.elements.start_time;
+        const end = form.elements.end_time;
+        const submit = form.querySelector('[type="submit"]');
+        const [placeholder, ...endOptions] = Array.from(end.options);
+        start.disabled = start.options.length === 1;
+        form.querySelector('[data-no-hours]').hidden = !start.disabled;
+
+        const updateSubmit = () => {
+            if (submit) submit.disabled = !start.value || !end.value;
+        };
+        const updateEnd = () => {
+            const limit = start.selectedOptions[0]?.dataset.until;
+            const previous = end.value;
+            const available = endOptions.filter(
+                (option) => limit && option.value > start.value && option.value <= limit
+            );
+            end.replaceChildren(placeholder, ...available);
+            end.value = available.some((option) => option.value === previous) ? previous : '';
+            end.disabled = !limit;
+            updateSubmit();
+        };
+        start.addEventListener('change', updateEnd);
+        end.addEventListener('change', updateSubmit);
+        updateEnd();
+        if (location.hash === '#booking-times' && !start.disabled) {
+            start.focus({ preventScroll: true });
+        }
+    }
 })();
