@@ -69,7 +69,8 @@
                                     }
                                 });
                             } else {
-                                document.getElementById('moyasarForm').innerHTML = '<p class="alert alert-danger">Could not load Moyasar. Refresh the page and try again.</p>';
+                                const loadError = "{% if moyasar_language == 'ar' %}تعذر تحميل ميسر. حدّث الصفحة وحاول مجددًا.{% else %}Could not load Moyasar. Refresh the page and try again.{% endif %}";
+                                document.getElementById('moyasarForm').innerHTML = '<p class="alert alert-danger">' + loadError + '</p>';
                             }
                         </script>
                     {% else %}

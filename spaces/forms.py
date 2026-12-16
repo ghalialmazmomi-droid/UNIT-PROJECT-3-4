@@ -1,4 +1,5 @@
 from django import forms
+from datetime import time
 from django.forms import inlineformset_factory
 from django.utils import timezone
 
@@ -79,8 +80,12 @@ class BookingForm(forms.ModelForm):
         fields = ["date", "start_time", "end_time", "attendees", "activity", "notes"]
         widgets = {
             "date": forms.DateInput(attrs={"type": "date"}),
-            "start_time": forms.TimeInput(attrs={"type": "time"}),
-            "end_time": forms.TimeInput(attrs={"type": "time"}),
+            "start_time": forms.TimeInput(
+                attrs={"type": "time", "min": "08:00", "max": "21:59"}
+            ),
+            "end_time": forms.TimeInput(
+                attrs={"type": "time", "min": "08:01", "max": "22:00"}
+            ),
             "notes": forms.Textarea(attrs={"rows": 3}),
         }
 
@@ -96,8 +101,16 @@ class BookingForm(forms.ModelForm):
         attendees = cleaned.get("attendees")
         if date and date < timezone.localdate():
             self.add_error("date", "Choose today or a future date.")
+        if date == timezone.localdate() and start:
+            current_time = timezone.localtime().time().replace(second=0, microsecond=0)
+            if start <= current_time:
+                self.add_error("start_time", "Choose a future time today.")
         if start and end and end <= start:
             self.add_error("end_time", "End time must be later than start time.")
+        if start and start < time(8, 0):
+            self.add_error("start_time", "Choose a start time from 8:00 AM onward.")
+        if end and end > time(22, 0):
+            self.add_error("end_time", "Choose an end time by 10:00 PM.")
         if self.space and attendees and attendees > self.space.capacity:
             self.add_error(
                 "attendees", f"This space can host up to {self.space.capacity} people."
