@@ -98,6 +98,76 @@
             {% endfor %}
         </div>
     </section>
+    <section class="availability-section"
+             aria-labelledby="availabilityTitle">
+        <div class="availability-section-heading">
+            <div>
+                <h2 id="availabilityTitle">Availability</h2>
+                <p class="muted">Daily hours: 8:00 AM–10:00 PM</p>
+            </div>
+            <form method="get" class="availability-date-form">
+                <label class="form-label" for="availabilityDate">Choose a date</label>
+                <div class="availability-date-control">
+                    <input class="form-control"
+                           id="availabilityDate"
+                           type="date"
+                           name="date"
+                           min="{{ today|date:'Y-m-d' }}"
+                           value="{{ selected_date|date:'Y-m-d' }}">
+                    <button class="btn btn-outline-primary" type="submit">Check</button>
+                </div>
+            </form>
+        </div>
+        <div class="availability-schedule" aria-live="polite">
+            {% for slot in schedule %}
+                <article class="availability-range availability-range-{{ slot.kind }}">
+                    <div class="availability-range-summary">
+                        <strong>
+                            {% if slot.kind == "available" %}
+                                Available
+                            {% elif slot.kind == "booked" %}
+                                Booked
+                            {% elif slot.kind == "pending" %}
+                                Pending request
+                            {% else %}
+                                Ended
+                            {% endif %}
+                        </strong>
+                        <span>{{ slot.start|time:'H:i' }} – {{ slot.end|time:'H:i' }}</span>
+                    </div>
+                    {% if slot.kind == "available" %}
+                        <form method="get"
+                              action="{% url 'spaces:book' space.pk %}"
+                              class="availability-range-form"
+                              data-time-range
+                              data-range-start="{{ slot.start|time:'H:i' }}"
+                              data-range-end="{{ slot.end|time:'H:i' }}">
+                            <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+                            <label>
+                                <span>From</span>
+                                <input type="time"
+                                       name="start_time"
+                                       min="{{ slot.start|time:'H:i' }}"
+                                       max="{{ slot.latest_start|time:'H:i' }}"
+                                       required>
+                            </label>
+                            <label>
+                                <span>To</span>
+                                <input type="time"
+                                       name="end_time"
+                                       min="{{ slot.start|time:'H:i' }}"
+                                       max="{{ slot.end|time:'H:i' }}"
+                                       required>
+                            </label>
+                            <button class="btn btn-primary" type="submit">Choose time</button>
+                        </form>
+                    {% endif %}
+                </article>
+            {% empty %}
+                <p class="muted">No available hours on this date.</p>
+            {% endfor %}
+        </div>
+    </section>
     <div class="row g-5 detail-layout">
         <section class="col-12 col-lg-8">
             <div class="detail-title">
@@ -133,18 +203,6 @@
             <div class="detail-section">
                 <h2>Room layout</h2>
                 <p>{{ space.layout|default:'Ask the host about room setup.' }}</p>
-            </div>
-            <div class="detail-section">
-                <h2>Upcoming bookings</h2>
-                {# Show details for each upcoming booking #}
-                {% for booking in upcoming %}
-                    <div class="schedule-row">
-                        <span>{{ booking.date|date:'M j, Y' }}</span>
-                        <span>{{ booking.start_time|time:'H:i' }} – {{ booking.end_time|time:'H:i' }}</span>
-                    </div>
-                {% empty %}
-                    <p class="muted">No upcoming approved bookings are listed.</p>
-                {% endfor %}
             </div>
         </section>
         <aside class="col-12 col-lg-4">

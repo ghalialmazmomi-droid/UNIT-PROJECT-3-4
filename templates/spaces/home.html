@@ -76,7 +76,12 @@
                 <label for="homeCity">City</label>
                 <span class="search-control">
                     <i class="bi bi-geo-alt"></i>
-                    <input id="homeCity" name="city" placeholder="Where are you looking?">
+                    <select id="homeCity" class="form-select" name="city">
+                        <option value="">All cities</option>
+                        {% for city_name in cities %}
+                            <option value="{{ city_name }}">{{ city_name }}</option>
+                        {% endfor %}
+                    </select>
                 </span>
             </div>
             <div class="search-field">

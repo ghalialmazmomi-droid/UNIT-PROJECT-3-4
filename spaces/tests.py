@@ -1,10 +1,11 @@
+from datetime import date, time, timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Space
+from .models import Booking, Space
 
 
 # Test text search and combined filters
@@ -43,18 +44,214 @@ class SpaceSearchTests(TestCase):
         self.assertContains(response, "قاعة الإبداع")
         self.assertNotContains(response, "معمل التقنية")
 
+    def test_city_filter_works_without_other_filters(self):
+        response = self.client.get(reverse("spaces:list"), {"city": "الرياض"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "قاعة الإبداع")
+        self.assertNotContains(response, "معمل التقنية")
+
+    def test_city_dropdown_uses_added_cities(self):
+        response = self.client.get(reverse("spaces:list"))
+        self.assertContains(response, '<option value="الرياض"')
+        self.assertContains(response, '<option value="جدة"')
+
+    def test_homepage_city_filter_uses_added_cities(self):
+        response = self.client.get(reverse("spaces:home"))
+        self.assertContains(response, '<select id="homeCity"')
+        self.assertContains(response, '<option value="الرياض"')
+        self.assertContains(response, '<option value="جدة"')
+        self.assertNotContains(response, '<input id="homeCity"')
+
+    def test_city_filter_does_not_match_a_district_name(self):
+        Space.objects.create(
+            owner=User.objects.get(username="host"),
+            name="قاعة حي الرياض",
+            category=Space.Category.CLASSROOM,
+            description="قاعة في جدة",
+            city="جدة",
+            district="الرياض",
+            address="شارع المعرفة",
+            capacity=18,
+            price_per_hour="80.00",
+        )
+        response = self.client.get(reverse("spaces:list"), {"city": "الرياض"})
+        self.assertContains(response, "قاعة الإبداع")
+        self.assertNotContains(response, "قاعة حي الرياض")
+
+    def test_equipment_options_come_from_published_spaces(self):
+        response = self.client.get(reverse("spaces:list"))
+        self.assertContains(response, 'value="سبورة"')
+        self.assertContains(response, 'value="جهاز عرض"')
+
+    def test_multiple_equipment_filters_can_be_selected(self):
+        response = self.client.get(
+            reverse("spaces:list"),
+            {"amenities": ["سبورة", "جهاز عرض"]},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "قاعة الإبداع")
+        self.assertNotContains(response, "معمل التقنية")
+
+    def test_capacity_filter_uses_existing_capacity_options(self):
+        response = self.client.get(reverse("spaces:list"))
+        self.assertContains(response, 'value="10-12"')
+        self.assertContains(response, 'value="21-30"')
+
+    def test_capacity_filter_matches_selected_range(self):
+        owner = User.objects.get(username="host")
+        Space.objects.create(
+            owner=owner,
+            name="قاعة صغيرة للمجموعات",
+            category=Space.Category.CLASSROOM,
+            description="فصل بسعة أربعة عشر شخصًا",
+            city="الرياض",
+            address="شارع المعرفة",
+            capacity=14,
+            price_per_hour="80.00",
+        )
+        response = self.client.get(reverse("spaces:list"), {"capacity": "13-16"})
+        self.assertContains(response, "قاعة صغيرة للمجموعات")
+        self.assertNotContains(response, "قاعة الإبداع")
+        self.assertNotContains(response, "معمل التقنية")
+
+    def test_no_filters_shows_all_published_spaces(self):
+        response = self.client.get(reverse("spaces:list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "قاعة الإبداع")
+        self.assertContains(response, "معمل التقنية")
+
     def test_city_category_and_capacity_filters_combine(self):
         response = self.client.get(
             reverse("spaces:list"),
             {
                 "city": "الرياض",
                 "category": Space.Category.TRAINING,
-                "capacity": "20",
+                "capacity": "21-30",
             },
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "قاعة الإبداع")
         self.assertNotContains(response, "معمل التقنية")
+
+    def test_availability_filter_excludes_spaces_booked_in_selected_range(self):
+        owner = User.objects.get(username="host")
+        space = Space.objects.get(name="قاعة الإبداع")
+        Booking.objects.create(
+            space=space,
+            organizer=owner,
+            date=date.today() + timedelta(days=3),
+            start_time=time(10, 0),
+            end_time=time(12, 0),
+            attendees=8,
+            activity=Booking.Activity.COURSE,
+            status=Booking.Status.APPROVED,
+        )
+
+        response = self.client.get(
+            reverse("spaces:list"),
+            {
+                "date": (date.today() + timedelta(days=3)).isoformat(),
+                "start_time": "11:00",
+                "end_time": "13:00",
+            },
+        )
+
+        self.assertNotContains(response, "قاعة الإبداع")
+        self.assertContains(response, "معمل التقنية")
+
+    def test_invalid_availability_range_returns_no_spaces_and_an_error(self):
+        response = self.client.get(
+            reverse("spaces:list"),
+            {
+                "date": (date.today() + timedelta(days=3)).isoformat(),
+                "start_time": "18:00",
+                "end_time": "17:00",
+            },
+        )
+
+        self.assertContains(response, "Choose a time from 8:00 AM")
+        self.assertNotContains(response, "قاعة الإبداع")
+
+
+# Confirm the detail timetable uses active database bookings for the selected date
+class SpaceAvailabilityTests(TestCase):
+    def test_detail_shows_available_confirmed_and_pending_periods(self):
+        owner = User.objects.create_user(
+            username="schedule-host", password="TestPassword!438"
+        )
+        space = Space.objects.create(
+            owner=owner,
+            name="قاعة الجدول",
+            category=Space.Category.TRAINING,
+            description="قاعة اختبار الجدول",
+            city="الرياض",
+            address="شارع الاختبار",
+            capacity=20,
+            price_per_hour="100.00",
+        )
+        selected_date = date.today() + timedelta(days=5)
+        Booking.objects.create(
+            space=space,
+            organizer=owner,
+            date=selected_date,
+            start_time=time(10, 0),
+            end_time=time(12, 0),
+            attendees=8,
+            activity=Booking.Activity.COURSE,
+            status=Booking.Status.APPROVED,
+        )
+        Booking.objects.create(
+            space=space,
+            organizer=owner,
+            date=selected_date,
+            start_time=time(14, 0),
+            end_time=time(15, 0),
+            attendees=8,
+            activity=Booking.Activity.WORKSHOP,
+            status=Booking.Status.PENDING,
+        )
+
+        response = self.client.get(
+            space.get_absolute_url(), {"date": selected_date.isoformat()}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["selected_date"], selected_date)
+        schedule = response.context["schedule"]
+        self.assertEqual(len(schedule), 5)
+        self.assertEqual(
+            (schedule[0]["start"], schedule[0]["end"]),
+            (time(8), time(10)),
+        )
+        self.assertEqual(schedule[0]["kind"], "available")
+        self.assertEqual(schedule[1]["kind"], "booked")
+        self.assertEqual(
+            (schedule[1]["start"], schedule[1]["end"]), (time(10), time(12))
+        )
+        self.assertEqual(schedule[3]["kind"], "pending")
+        self.assertEqual(schedule[4]["kind"], "available")
+        self.assertEqual(schedule[4]["end"], time(22))
+        self.assertContains(response, 'data-range-start="08:00"')
+        self.assertLess(
+            response.content.index(b"Availability"), response.content.index(b"About this space")
+        )
+
+        organizer = User.objects.create_user(
+            username="schedule-organizer", password="TestPassword!438"
+        )
+        self.client.force_login(organizer)
+        booking_form = self.client.get(
+            reverse("spaces:book", args=[space.pk]),
+            {
+                "date": selected_date.isoformat(),
+                "start_time": "12:00",
+                "end_time": "14:00",
+            },
+        )
+        self.assertEqual(booking_form.status_code, 200)
+        self.assertEqual(booking_form.context["form"]["date"].value(), selected_date)
+        self.assertEqual(booking_form.context["form"]["start_time"].value(), time(12))
+        self.assertEqual(booking_form.context["form"]["end_time"].value(), time(14))
 
 
 # Verify that a gallery save failure rolls back venue creation
@@ -122,6 +319,16 @@ class IntegrationTests(TestCase):
                     "/accounts/login/",
                 ]
             )
+            if language == "ar":
+                spaces_page = self.client.get("/spaces/")
+                self.assertContains(spaces_page, "كل المدن")
+                self.assertContains(spaces_page, "أي سعة")
+                self.assertContains(spaces_page, "اختر التاريخ والوقت")
+            else:
+                spaces_page = self.client.get("/spaces/")
+                self.assertContains(spaces_page, "All cities")
+                self.assertContains(spaces_page, "Any capacity")
+                self.assertContains(spaces_page, "Choose a date and time")
             self.client.force_login(self.space.owner)
             check(
                 [

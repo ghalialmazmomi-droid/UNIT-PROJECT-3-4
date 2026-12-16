@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, time as datetime_time
 from decimal import Decimal, InvalidOperation
 import base64
 import json
@@ -16,6 +16,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import timezone
+from django.utils.dateparse import parse_date, parse_time
 from django.views.decorators.http import require_POST
 
 from .forms import BookingForm, SpaceForm, SpacePhotoFormSet
@@ -44,12 +45,20 @@ def set_language(request):
 def home(request):
     featured = Space.objects.filter(is_published=True).select_related("owner")[:6]
     categories = Space.Category.choices
+    cities = (
+        Space.objects.filter(is_published=True)
+        .exclude(city__exact="")
+        .order_by("city")
+        .values_list("city", flat=True)
+        .distinct()
+    )
     return render(
         request,
         "spaces/home.html",
         {
             "featured": featured,
             "categories": categories,
+            "cities": cities,
             "space_count": Space.objects.filter(is_published=True).count(),
         },
     )
@@ -58,11 +67,53 @@ def home(request):
 # Apply filters to published venues
 def space_list(request):
     spaces = Space.objects.filter(is_published=True).select_related("owner")
+    cities = (
+        Space.objects.filter(is_published=True)
+        .exclude(city__exact="")
+        .order_by("city")
+        .values_list("city", flat=True)
+        .distinct()
+    )
+    available_capacities = list(
+        Space.objects.filter(is_published=True)
+        .values_list("capacity", flat=True)
+        .distinct()
+    )
+    capacity_bands = [
+        ("1-9", 1, 9, "1–9 people"),
+        ("10-12", 10, 12, "10–12 people"),
+        ("13-16", 13, 16, "13–16 people"),
+        ("17-20", 17, 20, "17–20 people"),
+        ("21-30", 21, 30, "21–30 people"),
+        ("31-50", 31, 50, "31–50 people"),
+        ("51+", 51, None, "51+ people"),
+    ]
+    capacity_options = [
+        {"value": value, "label": label}
+        for value, minimum, maximum, label in capacity_bands
+        if any(
+            count >= minimum and (maximum is None or count <= maximum)
+            for count in available_capacities
+        )
+    ]
+    equipment = sorted(
+        {
+            item.strip()
+            for amenities_text in Space.objects.filter(is_published=True).values_list(
+                "amenities", flat=True
+            )
+            for item in amenities_text.replace("،", ",").split(",")
+            if item.strip()
+        },
+        key=str.casefold,
+    )
     query = request.GET.get("q", "").strip()
     city = request.GET.get("city", "").strip()
     category = request.GET.get("category", "")
     capacity = request.GET.get("capacity", "").strip()
-    amenities = request.GET.get("amenities", "").strip()
+    selected_amenities = [
+        item.strip() for item in request.GET.getlist("amenities") if item.strip()
+    ]
     # Search multiple text fields with Q
     if query:
         spaces = spaces.filter(
@@ -73,26 +124,49 @@ def space_list(request):
             | Q(amenities__icontains=query)
         )
     if city:
-        spaces = spaces.filter(Q(city__icontains=city) | Q(district__icontains=city))
+        spaces = spaces.filter(city__iexact=city)
     if category in dict(Space.Category.choices):
         spaces = spaces.filter(category=category)
-    if capacity.isdecimal() and len(capacity) <= 10:
-        spaces = spaces.filter(capacity__gte=int(capacity))
-    if amenities:
-        spaces = spaces.filter(amenities__icontains=amenities)
+    selected_capacity = next(
+        (band for band in capacity_bands if band[0] == capacity), None
+    )
+    if selected_capacity:
+        _value, minimum, maximum, _label = selected_capacity
+        spaces = spaces.filter(capacity__gte=minimum)
+        if maximum is not None:
+            spaces = spaces.filter(capacity__lte=maximum)
+    for amenity in selected_amenities:
+        spaces = spaces.filter(amenities__icontains=amenity)
 
     # Exclude venues booked during the requested time range
     booking_date = request.GET.get("date", "")
     start_time = request.GET.get("start_time", "")
     end_time = request.GET.get("end_time", "")
-    if booking_date and start_time and end_time and end_time > start_time:
-        conflicts = Booking.objects.filter(
-            date=booking_date,
-            status__in=[Booking.Status.PENDING, Booking.Status.APPROVED],
-            start_time__lt=end_time,
-            end_time__gt=start_time,
-        ).values_list("space_id", flat=True)
-        spaces = spaces.exclude(pk__in=conflicts)
+    availability_error = ""
+    parsed_booking_date = parse_date(booking_date) if booking_date else None
+    parsed_start_time = parse_time(start_time) if start_time else None
+    parsed_end_time = parse_time(end_time) if end_time else None
+    if booking_date and start_time and end_time:
+        if (
+            not parsed_booking_date
+            or not parsed_start_time
+            or not parsed_end_time
+            or parsed_end_time <= parsed_start_time
+            or parsed_start_time < datetime_time(8, 0)
+            or parsed_end_time > datetime_time(22, 0)
+        ):
+            availability_error = (
+                "Choose a time from 8:00 AM to 10:00 PM, with the end after the start."
+            )
+            spaces = spaces.none()
+        else:
+            conflicts = Booking.objects.filter(
+                date=parsed_booking_date,
+                status__in=[Booking.Status.PENDING, Booking.Status.APPROVED],
+                start_time__lt=end_time,
+                end_time__gt=start_time,
+            ).values_list("space_id", flat=True)
+            spaces = spaces.exclude(pk__in=conflicts)
 
     spaces = spaces.annotate(
         active_bookings=Count(
@@ -104,16 +178,21 @@ def space_list(request):
         "spaces/list.html",
         {
             "spaces": spaces,
+            "cities": cities,
+            "capacity_options": capacity_options,
+            "equipment": equipment,
             "categories": Space.Category.choices,
             "filters": {
                 "q": query,
                 "city": city,
                 "category": category,
                 "capacity": capacity,
-                "amenities": amenities,
+                "amenities": selected_amenities,
                 "date": booking_date,
                 "start_time": start_time,
                 "end_time": end_time,
+                "today": timezone.localdate(),
+                "availability_error": availability_error,
             },
         },
     )
@@ -125,14 +204,94 @@ def space_detail(request, pk):
         Space.objects.select_related("owner"), pk=pk, is_published=True
     )
     today = timezone.localdate()
-    upcoming = space.bookings.filter(
-        status=Booking.Status.APPROVED, date__gte=today
-    ).order_by("date", "start_time")[:8]
+    requested_date = parse_date(request.GET.get("date", ""))
+    selected_date = (
+        requested_date if requested_date and requested_date >= today else today
+    )
+    day_bookings = list(
+        space.bookings.filter(
+            date=selected_date,
+            status__in=[Booking.Status.PENDING, Booking.Status.APPROVED],
+        ).order_by("start_time", "end_time")
+    )
+    schedule = []
+    current_time = timezone.localtime().time().replace(second=0, microsecond=0)
+    opening_minutes = 8 * 60
+    closing_minutes = 22 * 60
+    availability_cutoff = opening_minutes
+    if selected_date == today:
+        availability_cutoff = max(
+            opening_minutes, current_time.hour * 60 + current_time.minute + 1
+        )
+
+    def add_available_range(start_minute, end_minute):
+        if end_minute <= start_minute:
+            return
+        if start_minute < availability_cutoff:
+            past_end = min(end_minute, availability_cutoff)
+            if past_end > start_minute:
+                schedule.append(
+                    {
+                        "kind": "past",
+                        "start": datetime_time(start_minute // 60, start_minute % 60),
+                        "end": datetime_time(past_end // 60, past_end % 60),
+                    }
+                )
+            start_minute = past_end
+        if end_minute > start_minute:
+            latest_start = end_minute - 1
+            schedule.append(
+                {
+                    "kind": "available",
+                    "start": datetime_time(start_minute // 60, start_minute % 60),
+                    "end": datetime_time(end_minute // 60, end_minute % 60),
+                    "latest_start": datetime_time(
+                        latest_start // 60, latest_start % 60
+                    ),
+                }
+            )
+
+    cursor = opening_minutes
+    for booking in day_bookings:
+        booked_start = booking.start_time.hour * 60 + booking.start_time.minute
+        booked_end = booking.end_time.hour * 60 + booking.end_time.minute
+        if booked_end <= opening_minutes or booked_start >= closing_minutes:
+            continue
+        visible_start = min(max(booked_start, opening_minutes), closing_minutes)
+        visible_end = min(booked_end, closing_minutes)
+        if visible_end <= cursor:
+            continue
+        if visible_start > cursor:
+            add_available_range(cursor, visible_start)
+        booked_visible_start = max(cursor, visible_start)
+        schedule.append(
+            {
+                "kind": (
+                    "booked"
+                    if booking.status == Booking.Status.APPROVED
+                    else "pending"
+                ),
+                "start": datetime_time(
+                    booked_visible_start // 60, booked_visible_start % 60
+                ),
+                "end": datetime_time(visible_end // 60, visible_end % 60),
+            }
+        )
+        cursor = max(cursor, visible_end)
+
+    add_available_range(cursor, closing_minutes)
     photos = space.photos.all()
     return render(
         request,
         "spaces/detail.html",
-        {"space": space, "photos": photos, "upcoming": upcoming},
+        {
+            "space": space,
+            "photos": photos,
+            "selected_date": selected_date,
+            "schedule": schedule,
+            "day_bookings": day_bookings,
+            "today": today,
+        },
     )
 
 
@@ -144,7 +303,26 @@ def booking_create(request, pk):
     if space.owner_id == request.user.id:
         messages.info(request, "You cannot book a space that you own.")
         return redirect(space.get_absolute_url())
-    form = BookingForm(request.POST or None, space=space)
+    initial = {}
+    if request.method == "GET":
+        initial_date = parse_date(request.GET.get("date", ""))
+        initial_start = parse_time(request.GET.get("start_time", ""))
+        initial_end = parse_time(request.GET.get("end_time", ""))
+        if (
+            initial_date
+            and initial_date >= timezone.localdate()
+            and initial_start
+            and initial_end
+            and initial_start >= datetime_time(8, 0)
+            and initial_end <= datetime_time(22, 0)
+            and initial_end > initial_start
+        ):
+            initial = {
+                "date": initial_date,
+                "start_time": initial_start,
+                "end_time": initial_end,
+            }
+    form = BookingForm(request.POST or None, space=space, initial=initial)
     if request.method == "POST" and form.is_valid():
         booking = form.save(commit=False)
         booking.space = space

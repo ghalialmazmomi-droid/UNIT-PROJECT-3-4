@@ -19,7 +19,7 @@
         <aside class="col-12 col-lg-3">
 
             {# Submit filters as URL query parameters #}
-            <form class="filter-panel" method="get">
+            <form class="filter-panel" method="get" data-time-range>
                 <div class="filter-title">
                     <h2>Filters</h2>
                     <a href="{% url 'spaces:list' %}">Clear</a>
@@ -30,12 +30,16 @@
                        name="q"
                        value="{{ filters.q }}"
                        placeholder="Name or keyword">
-                <label class="form-label" for="city">City or district</label>
-                <input id="city"
-                       class="form-control mb-3"
-                       name="city"
-                       value="{{ filters.city }}"
-                       placeholder="e.g. Riyadh">
+                <label class="form-label" for="city">City</label>
+                <select id="city" class="form-select mb-3" name="city">
+                    <option value="">All cities</option>
+                    {% for city_name in cities %}
+                        <option value="{{ city_name }}"
+                                {% if filters.city == city_name %}selected{% endif %}>
+                            {{ city_name }}
+                        </option>
+                    {% endfor %}
+                </select>
                 <label class="form-label" for="category">Space type</label>
                 <select class="form-select mb-3" id="category" name="category">
                     <option value="">All types</option>
@@ -45,45 +49,87 @@
                                 {% if filters.category == value %}selected{% endif %}>{{ label }}</option>
                     {% endfor %}
                 </select>
-                <label class="form-label" for="capacity">Minimum capacity</label>
-                <input class="form-control mb-3"
-                       id="capacity"
-                       name="capacity"
-                       type="number"
-                       min="1"
-                       value="{{ filters.capacity }}"
-                       placeholder="e.g. 12">
-                <label class="form-label" for="amenities">Equipment</label>
-                <input class="form-control mb-3"
-                       id="amenities"
-                       name="amenities"
-                       value="{{ filters.amenities }}"
-                       placeholder="e.g. projector">
-                <div class="filter-divider"></div>
-                <label class="form-label" for="date">Check availability</label>
-                <input class="form-control mb-2"
-                       id="date"
-                       name="date"
-                       type="date"
-                       value="{{ filters.date }}">
-                <div class="row g-2">
-                    <div class="col-6">
-                        <label class="form-label small" for="startTime">From</label>
-                        <input class="form-control"
-                               id="startTime"
-                               name="start_time"
-                               type="time"
-                               value="{{ filters.start_time }}">
+                <label class="form-label" for="capacity">Number of attendees</label>
+                <select class="form-select mb-3" id="capacity" name="capacity">
+                    <option value="">Any capacity</option>
+                    {% for capacity_option in capacity_options %}
+                        <option value="{{ capacity_option.value }}"
+                                {% if filters.capacity == capacity_option.value %}selected{% endif %}>
+                            {{ capacity_option.label }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <fieldset class="equipment-filter mb-3">
+                    <legend class="form-label">Equipment</legend>
+                    {% if equipment %}
+                        <div class="equipment-options">
+                            {% for item in equipment %}
+                                <label class="equipment-option">
+                                    <input type="checkbox"
+                                           name="amenities"
+                                           value="{{ item }}"
+                                           {% if item in filters.amenities %}checked{% endif %}>
+                                    <span>{{ item }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="filter-help">Equipment options will appear when venues are added.</p>
+                    {% endif %}
+                </fieldset>
+                <section class="availability-filter" aria-labelledby="availabilityTitle">
+                    <div class="availability-heading">
+                        <span class="availability-icon"><i class="bi bi-calendar2-week"></i></span>
+                        <div>
+                            <h3 id="availabilityTitle">Check availability</h3>
+                            <p>Choose a date and time</p>
+                        </div>
                     </div>
-                    <div class="col-6">
-                        <label class="form-label small" for="endTime">To</label>
-                        <input class="form-control"
-                               id="endTime"
-                               name="end_time"
-                               type="time"
-                               value="{{ filters.end_time }}">
+                    <label class="form-label" for="date">Date</label>
+                    <input class="form-control mb-3"
+                           id="date"
+                           name="date"
+                           type="date"
+                           min="{{ filters.today|date:'Y-m-d' }}"
+                           value="{{ filters.date }}">
+                    <div class="availability-time-grid">
+                        <div>
+                            <label class="form-label small time-label" for="startTime">
+                                <i class="bi bi-clock" aria-hidden="true"></i>
+                                From
+                            </label>
+                            <div class="time-field">
+                                <input class="form-control time-control"
+                                       id="startTime"
+                                       name="start_time"
+                                       type="time"
+                                       min="08:00"
+                                       max="21:59"
+                                       value="{{ filters.start_time }}">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label small time-label" for="endTime">
+                                <i class="bi bi-clock-fill" aria-hidden="true"></i>
+                                To
+                            </label>
+                            <div class="time-field">
+                                <input class="form-control time-control"
+                                       id="endTime"
+                                       name="end_time"
+                                       type="time"
+                                       min="08:01"
+                                       max="22:00"
+                                       value="{{ filters.end_time }}">
+                            </div>
+                        </div>
                     </div>
-                </div>
+                    {% if filters.availability_error %}
+                        <p class="availability-error" role="alert">
+                            {{ filters.availability_error }}
+                        </p>
+                    {% endif %}
+                </section>
                 <button class="btn btn-primary w-100 mt-4" type="submit">
                     Update results
                     <i class="bi bi-arrow-right"></i>
