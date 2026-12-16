@@ -19,7 +19,7 @@
         <aside class="col-12 col-lg-3">
 
             {# Submit filters as URL query parameters #}
-            <form class="filter-panel" method="get" data-time-range>
+            <form class="filter-panel" method="get" data-search-hours>
                 <div class="filter-title">
                     <h2>Filters</h2>
                     <a href="{% url 'spaces:list' %}">Clear</a>
@@ -92,38 +92,25 @@
                            type="date"
                            min="{{ filters.today|date:'Y-m-d' }}"
                            value="{{ filters.date }}">
-                    <div class="availability-time-grid">
-                        <div>
-                            <label class="form-label small time-label" for="startTime">
-                                <i class="bi bi-clock" aria-hidden="true"></i>
-                                From
-                            </label>
-                            <div class="time-field">
-                                <input class="form-control time-control"
-                                       id="startTime"
-                                       name="start_time"
-                                       type="time"
-                                       min="08:00"
-                                       max="21:59"
-                                       value="{{ filters.start_time }}">
-                            </div>
+                    <input type="hidden" name="start_time" value="{{ filters.start_time }}">
+                    <input type="hidden" name="end_time" value="{{ filters.end_time }}">
+                    <button type="button" id="showHours" class="btn btn-outline-primary w-100"
+                            aria-haspopup="dialog" {% if not filters.date %}hidden{% endif %}>
+                        <i class="bi bi-clock"></i> <span>Choose time</span>
+                    </button>
+                    <dialog id="searchHours" aria-labelledby="hoursTitle">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h3 id="hoursTitle" class="h5 mb-0">Choose time</h3>
+                            <button type="button" class="btn-close" aria-label="Close"></button>
                         </div>
-                        <div>
-                            <label class="form-label small time-label" for="endTime">
-                                <i class="bi bi-clock-fill" aria-hidden="true"></i>
-                                To
-                            </label>
-                            <div class="time-field">
-                                <input class="form-control time-control"
-                                       id="endTime"
-                                       name="end_time"
-                                       type="time"
-                                       min="08:01"
-                                       max="22:00"
-                                       value="{{ filters.end_time }}">
-                            </div>
+                        <p class="muted mt-2" data-day></p>
+                        <strong aria-live="polite" data-summary></strong>
+                        <div class="search-hour-grid"></div>
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-link" data-clear>Clear</button>
+                            <button type="button" class="btn btn-primary" data-apply disabled>Apply time</button>
                         </div>
-                    </div>
+                    </dialog>
                     {% if filters.availability_error %}
                         <p class="availability-error" role="alert">
                             {{ filters.availability_error }}

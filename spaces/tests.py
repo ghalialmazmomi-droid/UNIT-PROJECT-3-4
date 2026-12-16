@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
+from .forms import BookingForm
 from .models import Booking, Space
 
 
@@ -231,16 +232,18 @@ class SpaceAvailabilityTests(TestCase):
         self.assertEqual(schedule[3]["kind"], "pending")
         self.assertEqual(schedule[4]["kind"], "available")
         self.assertEqual(schedule[4]["end"], time(22))
-        self.assertContains(response, 'data-range-start="08:00"')
+        self.assertEqual(schedule[0]["hours"], [time(8), time(9), time(10)])
+        self.assertContains(response, "data-booking-hours")
         self.assertLess(
-            response.content.index(b"Availability"), response.content.index(b"About this space")
+            response.content.index(b"Choose a date and time"),
+            response.content.index(b"About this space"),
         )
 
         organizer = User.objects.create_user(
             username="schedule-organizer", password="TestPassword!438"
         )
         self.client.force_login(organizer)
-        booking_form = self.client.get(
+        booking_redirect = self.client.get(
             reverse("spaces:book", args=[space.pk]),
             {
                 "date": selected_date.isoformat(),
@@ -248,10 +251,39 @@ class SpaceAvailabilityTests(TestCase):
                 "end_time": "14:00",
             },
         )
-        self.assertEqual(booking_form.status_code, 200)
-        self.assertEqual(booking_form.context["form"]["date"].value(), selected_date)
-        self.assertEqual(booking_form.context["form"]["start_time"].value(), time(12))
-        self.assertEqual(booking_form.context["form"]["end_time"].value(), time(14))
+        self.assertRedirects(
+            booking_redirect,
+            f"{reverse('spaces:detail', args=[space.pk])}?date={selected_date.isoformat()}",
+        )
+
+    def test_booking_form_rejects_times_with_minutes(self):
+        owner = User.objects.create_user(
+            username="hour-host", password="TestPassword!438"
+        )
+        space = Space.objects.create(
+            owner=owner,
+            name="قاعة الساعة",
+            category=Space.Category.TRAINING,
+            description="حجز بساعات كاملة",
+            city="الرياض",
+            address="شارع الاختبار",
+            capacity=20,
+            price_per_hour="100.00",
+        )
+        form = BookingForm(
+            data={
+                "date": (date.today() + timedelta(days=3)).isoformat(),
+                "start_time": "08:30",
+                "end_time": "10:00",
+                "attendees": 8,
+                "activity": Booking.Activity.COURSE,
+                "notes": "",
+            },
+            space=space,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("Choose a full-hour start time.", form.errors["start_time"])
 
 
 # Verify that a gallery save failure rolls back venue creation

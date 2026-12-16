@@ -98,78 +98,167 @@
             {% endfor %}
         </div>
     </section>
+    <div class="space-detail-layout">
     <section class="availability-section"
              aria-labelledby="availabilityTitle">
         <div class="availability-section-heading">
-            <div>
-                <h2 id="availabilityTitle">Availability</h2>
+            <div class="availability-booking-title">
+                <span class="eyebrow eyebrow-muted">New booking</span>
+                <h2 id="availabilityTitle">Choose a date and time</h2>
                 <p class="muted">Daily hours: 8:00 AM–10:00 PM</p>
-            </div>
-            <form method="get" class="availability-date-form">
-                <label class="form-label" for="availabilityDate">Choose a date</label>
-                <div class="availability-date-control">
-                    <input class="form-control"
-                           id="availabilityDate"
-                           type="date"
-                           name="date"
-                           min="{{ today|date:'Y-m-d' }}"
-                           value="{{ selected_date|date:'Y-m-d' }}">
-                    <button class="btn btn-outline-primary" type="submit">Check</button>
+                <div class="availability-rate">
+                    <strong>{{ space.price_per_hour|floatformat:0 }}</strong>
+                    <span>SAR / hour</span>
                 </div>
-            </form>
+                <div class="availability-capacity">
+                    <i class="bi bi-people"></i>
+                    <span>Capacity</span>
+                    <strong>{{ space.capacity }} people</strong>
+                </div>
+            </div>
         </div>
-        <div class="availability-schedule" aria-live="polite">
-            {% for slot in schedule %}
-                <article class="availability-range availability-range-{{ slot.kind }}">
-                    <div class="availability-range-summary">
-                        <strong>
+        <form class="hour-picker-form" method="post" action="{% url 'spaces:book' space.pk %}" data-booking-hours>
+            {% csrf_token %}
+            <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+            <input type="hidden" name="attendees" value="{{ space.capacity }}">
+            <div class="booking-date-hours" id="booking-times">
+                <div class="hour-picker-extra-fields">
+                    <span>Booking date</span>
+                    <button class="btn btn-outline-primary" type="button" data-calendar-open aria-label="Choose a date">
+                        <bdi>{{ selected_date|date:'Y/m/d' }}</bdi>
+                    </button>
+                </div>
+                <div class="hour-picker-extra-fields">
+                    <label for="booking-start">From</label>
+                    <select id="booking-start" name="start_time" required>
+                        <option value="">—</option>
+                        {% for slot in schedule %}
                             {% if slot.kind == "available" %}
-                                Available
-                            {% elif slot.kind == "booked" %}
-                                Booked
-                            {% elif slot.kind == "pending" %}
-                                Pending request
-                            {% else %}
-                                Ended
+                                {% for hour in slot.hours %}
+                                    {% if not forloop.last %}
+                                        <option value="{{ hour|time:'H:i' }}" data-until="{{ slot.hours|last|time:'H:i' }}">{{ hour|time:'H:i' }}</option>
+                                    {% endif %}
+                                {% endfor %}
                             {% endif %}
-                        </strong>
-                        <span>{{ slot.start|time:'H:i' }} – {{ slot.end|time:'H:i' }}</span>
-                    </div>
-                    {% if slot.kind == "available" %}
-                        <form method="get"
-                              action="{% url 'spaces:book' space.pk %}"
-                              class="availability-range-form"
-                              data-time-range
-                              data-range-start="{{ slot.start|time:'H:i' }}"
-                              data-range-end="{{ slot.end|time:'H:i' }}">
-                            <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
-                            <label>
-                                <span>From</span>
-                                <input type="time"
-                                       name="start_time"
-                                       min="{{ slot.start|time:'H:i' }}"
-                                       max="{{ slot.latest_start|time:'H:i' }}"
-                                       required>
-                            </label>
-                            <label>
-                                <span>To</span>
-                                <input type="time"
-                                       name="end_time"
-                                       min="{{ slot.start|time:'H:i' }}"
-                                       max="{{ slot.end|time:'H:i' }}"
-                                       required>
-                            </label>
-                            <button class="btn btn-primary" type="submit">Choose time</button>
-                        </form>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="hour-picker-extra-fields">
+                    <label for="booking-end">To</label>
+                    <select id="booking-end" name="end_time" required disabled>
+                        <option value="">—</option>
+                        {% for slot in schedule %}
+                            {% if slot.kind == "available" %}
+                                {% for hour in slot.hours %}
+                                    {% if not forloop.first %}
+                                        <option value="{{ hour|time:'H:i' }}">{{ hour|time:'H:i' }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <p class="muted" data-no-hours hidden>No available hours on this date.</p>
+            {% if user.is_authenticated and user.id != space.owner_id %}
+                <div class="hour-picker-extra-fields">
+                    <label for="activity-booking">Activity type</label>
+                    <select id="activity-booking" name="activity" required>
+                        {% for value, label in activity_choices %}
+                            <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <label for="notes-booking">Notes <span class="muted">(optional)</span></label>
+                    <textarea id="notes-booking" name="notes" rows="2" placeholder="Add any details for the host"></textarea>
+                </div>
+                <button class="btn btn-primary hour-picker-continue"
+                        type="submit"
+                        disabled>
+                    Continue to payment
+                    <i class="bi bi-arrow-up-right"></i>
+                </button>
+            {% elif user.is_authenticated %}
+                <p class="muted">You cannot book a space that you own.</p>
+            {% else %}
+                <a class="btn btn-primary" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">Log in to book</a>
+            {% endif %}
+        </form>
+        {% if day_bookings %}
+            <details class="mt-3">
+                <summary>Bookings on this date</summary>
+                <ul class="mb-0 mt-2">
+                    {% for booking in day_bookings %}
+                        <li><bdi>{{ booking.start_time|time:'H:i' }} – {{ booking.end_time|time:'H:i' }}</bdi>
+                            {% if booking.status == "approved" %}Booked{% else %}Pending request{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </details>
+        {% endif %}
+        <dialog class="availability-calendar-dialog" data-availability-calendar {% if calendar_open %}open{% endif %}>
+            <div class="availability-calendar" aria-label="Booking calendar">
+            <div class="availability-calendar-heading">
+                <div>
+                    <h3>{{ display_month|date:'F Y' }}</h3>
+                    <p>Choose a day to see its available and booked hours.</p>
+                </div>
+                <button class="calendar-dialog-close" type="button" data-calendar-close aria-label="Close">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+                <nav class="calendar-month-navigation" aria-label="Calendar months">
+                    {% if can_go_previous %}
+                        <a href="?date={{ previous_month|date:'Y-m-d' }}&amp;month={{ previous_month|date:'Y-m' }}&amp;calendar=1"
+                           aria-label="Previous month">
+                            <i class="bi {% if request.LANGUAGE_CODE == 'ar' %}bi-chevron-right{% else %}bi-chevron-left{% endif %}"></i>
+                        </a>
+                    {% else %}
+                        <span aria-hidden="true" class="is-disabled"><i class="bi {% if request.LANGUAGE_CODE == 'ar' %}bi-chevron-right{% else %}bi-chevron-left{% endif %}"></i></span>
                     {% endif %}
-                </article>
-            {% empty %}
-                <p class="muted">No available hours on this date.</p>
-            {% endfor %}
+                    <a href="?date={{ next_month|date:'Y-m-d' }}&amp;month={{ next_month|date:'Y-m' }}&amp;calendar=1"
+                       aria-label="Next month">
+                        <i class="bi {% if request.LANGUAGE_CODE == 'ar' %}bi-chevron-left{% else %}bi-chevron-right{% endif %}"></i>
+                    </a>
+                </nav>
+            </div>
+            <div class="availability-calendar-grid" role="grid">
+                <div class="calendar-weekday-row" role="row">
+                    {% if request.LANGUAGE_CODE == "ar" %}
+                        <span role="columnheader">أحد</span><span role="columnheader">إثنين</span><span role="columnheader">ثلاثاء</span><span role="columnheader">أربعاء</span><span role="columnheader">خميس</span><span role="columnheader">جمعة</span><span role="columnheader">سبت</span>
+                    {% else %}
+                        <span role="columnheader">Sun</span><span role="columnheader">Mon</span><span role="columnheader">Tue</span><span role="columnheader">Wed</span><span role="columnheader">Thu</span><span role="columnheader">Fri</span><span role="columnheader">Sat</span>
+                    {% endif %}
+                </div>
+                {% for week in calendar_weeks %}
+                    <div class="calendar-week-row" role="row">
+                        {% for day in week %}
+                            {% if day.in_month %}
+                                {% if day.is_past %}
+                                    <span class="availability-day is-disabled" role="gridcell" aria-disabled="true">{{ day.date|date:'j' }}</span>
+                                {% else %}
+                                    <a class="availability-day{% if day.is_selected %} is-selected{% endif %}{% if day.is_today %} is-today{% endif %}{% if day.has_bookings %} has-bookings{% endif %}"
+                                       role="gridcell"
+                                        href="?date={{ day.date|date:'Y-m-d' }}&amp;month={{ display_month|date:'Y-m' }}#booking-times"
+                                       aria-current="{% if day.is_selected %}date{% else %}false{% endif %}"
+                                       aria-label="{{ day.date|date:'Y-m-d' }}">
+                                        {{ day.date|date:'j' }}
+                                        {% if day.has_bookings %}<span class="calendar-day-dot" aria-hidden="true"></span>{% endif %}
+                                    </a>
+                                {% endif %}
+                            {% else %}
+                                <span class="availability-day is-outside" aria-hidden="true"></span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
         </div>
+            <div class="availability-calendar-legend">
+                <span><i class="calendar-day-dot"></i> Some hours have bookings</span>
+            </div>
+            </div>
+        </dialog>
     </section>
-    <div class="row g-5 detail-layout">
-        <section class="col-12 col-lg-8">
+    <section class="space-information">
             <div class="detail-title">
                 <div>
                     <h1>{{ space.name }}</h1>
@@ -205,51 +294,6 @@
                 <p>{{ space.layout|default:'Ask the host about room setup.' }}</p>
             </div>
         </section>
-        <aside class="col-12 col-lg-4">
-            <div class="booking-sidebar">
-                <span class="eyebrow eyebrow-muted">Space details</span>
-                <div class="detail-price">
-                    <strong>{{ space.price_per_hour|floatformat:0 }}</strong>
-                    <span>SAR / hour</span>
-                </div>
-                <div class="sidebar-fact">
-                    <i class="bi bi-people"></i>
-                    <span>Capacity</span>
-                    <strong>{{ space.capacity }} people</strong>
-                </div>
-                <div class="sidebar-fact">
-                    <i class="bi bi-easel"></i>
-                    <span>Space type</span>
-                    <strong>{{ space.get_category_display }}</strong>
-                </div>
-                <div class="sidebar-fact">
-                    <i class="bi bi-person"></i>
-                    <span>Hosted by</span>
-                    <strong>{{ space.owner.first_name|default:space.owner.username }}</strong>
-                </div>
-                {# Show actions based on sign-in status #}
-                {% if user.is_authenticated %}
-                    {% if user.id == space.owner_id %}
-                        <a class="btn btn-outline-primary w-100"
-                               href="{% url 'spaces:update' space.pk %}">Manage your space
-                        </a>
-                    {% else %}
-                        <a class="btn btn-primary w-100"
-                           href="{% url 'spaces:book' space.pk %}">Request to book
-                            <i class="bi bi-arrow-up-right"></i>
-                        </a>
-                    {% endif %}
-                {% else %}
-                    <a class="btn btn-primary w-100"
-                           href="{% url 'accounts:login' %}?next={% url 'spaces:book' space.pk %}">Log in to book
-                    </a>
-                {% endif %}
-                <p class="privacy-note">
-                    <i class="bi bi-shield-check"></i>
-                    The host confirms your request before the booking is final.
-                </p>
-            </div>
-        </aside>
     </div>
 {% endblock %}
 {% block extra_js %}

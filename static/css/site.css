@@ -1266,8 +1266,57 @@ html[data-bs-theme="dark"] .time-field .time-control {
     min-width: 0
 }
 
+#searchHours {
+    width: min(420px, 94vw);
+    padding: clamp(14px, 4vw, 24px);
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: var(--shadow)
+}
+
+#searchHours::backdrop {
+    background: rgb(14 20 42 / 48%)
+}
+
+.search-hour-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    row-gap: 10px;
+    margin: 20px 0;
+    font-variant-numeric: tabular-nums
+}
+
+.search-hour-grid button {
+    border: none;
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    min-height: 46px;
+    border-radius: 99px;
+    direction: ltr;
+    font-size: .88rem
+}
+
+.search-hour-grid button:disabled {
+    opacity: .4;
+    text-decoration: line-through
+}
+
+.search-hour-grid button:enabled:hover,
+.search-hour-grid .between {
+    background: color-mix(in srgb, var(--brand) 14%, var(--surface))
+}
+
+#searchHours button[aria-pressed="true"] {
+    background: #5645bb;
+    color: white;
+    font-weight: 700
+}
+
 .availability-section {
-    margin: 26px 0 38px;
+    margin: 0;
     padding: 24px;
     background: var(--surface);
     border: 1px solid var(--line);
@@ -1283,6 +1332,33 @@ html[data-bs-theme="dark"] .time-field .time-control {
     margin-bottom: 18px
 }
 
+.availability-selected-day {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px 12px;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--paper)
+}
+
+.availability-selected-day > span {
+    color: var(--muted);
+    font-size: .82rem
+}
+
+.availability-selected-day > strong {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-size: .9rem
+}
+
+.availability-selected-day .btn {
+    padding: 6px 10px;
+    font-size: .84rem
+}
+
 .availability-section-heading h2 {
     margin: 0 0 5px
 }
@@ -1291,9 +1367,270 @@ html[data-bs-theme="dark"] .time-field .time-control {
     margin: 0
 }
 
-.availability-section .availability-date-form {
-    width: min(470px, 55%);
-    margin: 0
+.space-detail-layout {
+    display: grid;
+    grid-template-columns: minmax(310px, .72fr) minmax(0, 1.28fr);
+    align-items: start;
+    gap: clamp(18px, 3vw, 36px);
+    margin: 28px 0 42px
+}
+
+.space-detail-layout > * {
+    min-width: 0
+}
+
+.availability-booking-title h2 {
+    margin: 4px 0 5px;
+    font-size: clamp(1.15rem, 1.6vw, 1.55rem)
+}
+
+.availability-booking-title .eyebrow {
+    font-size: .78rem
+}
+
+.availability-rate {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    margin-top: 12px;
+    color: var(--muted)
+}
+
+.availability-rate strong {
+    color: var(--brand);
+    font-size: 1.8rem;
+    font-weight: 850
+}
+
+.availability-capacity {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 9px;
+    color: var(--muted);
+    font-size: .9rem
+}
+
+.availability-capacity i,
+.availability-capacity strong {
+    color: var(--brand)
+}
+
+.availability-calendar {
+    max-width: 720px;
+    margin: 0 auto 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent
+}
+
+.availability-calendar-dialog,
+.hour-picker {
+    width: min(600px, calc(100% - 24px));
+    max-width: 600px;
+    max-height: min(88vh, 760px);
+    margin: auto;
+    padding: clamp(18px, 4vw, 28px);
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 24px 80px rgb(20 27 45 / 24%)
+}
+
+.availability-calendar-dialog::backdrop,
+.hour-picker::backdrop {
+    background: rgb(15 22 40 / 55%);
+    backdrop-filter: blur(3px)
+}
+
+.availability-calendar-dialog .availability-calendar {
+    max-width: none;
+    margin: 0;
+    padding: 0
+}
+
+.availability-calendar-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px
+}
+
+.calendar-dialog-close,
+.hour-picker-close {
+    display: grid;
+    place-items: center;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink)
+}
+
+.calendar-dialog-close:hover,
+.hour-picker-close:hover {
+    border-color: var(--brand);
+    color: var(--brand)
+}
+
+.availability-calendar-heading h3,
+.availability-schedule-heading h3 {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 850
+}
+
+.availability-calendar-heading p,
+.availability-schedule-heading p {
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: .86rem
+}
+
+.calendar-month-navigation {
+    display: flex;
+    gap: 8px
+}
+
+.calendar-month-navigation a,
+.calendar-month-navigation span {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none
+}
+
+.calendar-month-navigation a:hover {
+    border-color: var(--brand);
+    color: var(--brand)
+}
+
+.calendar-month-navigation .is-disabled {
+    color: var(--muted);
+    opacity: .45
+}
+
+.availability-calendar-grid {
+    display: grid;
+    gap: 5px
+}
+
+.calendar-weekday-row,
+.calendar-week-row {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px
+}
+
+.calendar-weekday-row {
+    margin-bottom: 6px;
+    color: var(--muted);
+    text-align: center;
+    font-size: .78rem;
+    font-weight: 750
+}
+
+.calendar-weekday-row span {
+    padding: 5px 0
+}
+
+.availability-day {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(100%, 48px);
+    aspect-ratio: 1;
+    justify-self: center;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    font-size: .9rem;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+    transition: background .15s ease, color .15s ease, border-color .15s ease
+}
+
+a.availability-day:hover {
+    border-color: var(--brand);
+    background: color-mix(in srgb, var(--brand) 9%, var(--surface))
+}
+
+.availability-day.is-today {
+    border-color: var(--brand)
+}
+
+.availability-day.is-selected,
+a.availability-day.is-selected:hover {
+    border-color: var(--brand);
+    background: var(--brand);
+    color: #fff;
+    font-weight: 800
+}
+
+.availability-day.is-disabled {
+    color: var(--muted);
+    opacity: .38
+}
+
+.availability-day.is-outside {
+    pointer-events: none
+}
+
+.calendar-day-dot {
+    position: absolute;
+    bottom: 5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #d08a31
+}
+
+.availability-day.is-selected .calendar-day-dot {
+    background: #fff
+}
+
+.availability-calendar-legend {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: .82rem
+}
+
+.availability-calendar-legend > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px
+}
+
+.availability-calendar-legend .calendar-day-dot {
+    position: static;
+    display: inline-block
+}
+
+.selected-day-note {
+    font-weight: 750;
+    color: var(--ink)
+}
+
+.availability-schedule-heading {
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    margin-bottom: 6px
 }
 
 .availability-schedule {
@@ -1306,10 +1643,9 @@ html[data-bs-theme="dark"] .time-field .time-control {
     grid-template-columns: minmax(210px, .7fr) minmax(0, 1.3fr);
     align-items: center;
     gap: 18px;
-    padding: 12px 16px;
-    border: 1px solid var(--line);
-    border-radius: 13px;
-    background: var(--surface)
+    padding: 14px 8px;
+    border-top: 1px solid var(--line);
+    background: transparent
 }
 
 .availability-range-summary {
@@ -1320,7 +1656,12 @@ html[data-bs-theme="dark"] .time-field .time-control {
 }
 
 .availability-range-summary strong {
-    font-size: .92rem
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--paper);
+    font-size: .84rem
 }
 
 .availability-range-summary span {
@@ -1331,50 +1672,159 @@ html[data-bs-theme="dark"] .time-field .time-control {
 }
 
 .availability-range-available .availability-range-summary strong {
+    background: #e7f5ee;
     color: #16805e
 }
 
 .availability-range-booked .availability-range-summary strong {
+    background: #fff0f0;
     color: #b33b45
 }
 
 .availability-range-pending .availability-range-summary strong {
+    background: #fff5df;
     color: #946000
 }
 
 .availability-range-past {
-    background: var(--page)
+    opacity: .68
 }
 
 .availability-range-past .availability-range-summary strong {
     color: var(--muted)
 }
 
-.availability-range-form {
-    display: flex;
-    align-items: end;
-    justify-content: flex-end;
-    gap: 10px
+.availability-range-toggle {
+    justify-self: end
 }
 
-.availability-range-form label {
-    display: grid;
-    gap: 4px;
-    min-width: 105px
+.hour-picker {
+    position: fixed;
+    width: min(500px, calc(100% - 24px));
+    max-width: 500px;
+    max-height: min(88vh, 760px);
+    padding: 26px;
+    overflow: auto
 }
 
-.availability-range-form label span {
+.hour-picker-close {
+    position: absolute;
+    inset-block-start: 12px;
+    inset-inline-end: 12px
+}
+
+.hour-picker-message {
+    margin: 8px 42px 14px 0;
     color: var(--muted);
-    font-size: .76rem
+    font-size: .88rem
 }
 
-.availability-range-form input[type="time"] {
+.hour-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%
+}
+
+.hour-choice {
     width: 100%;
-    min-height: 40px;
-    direction: ltr
+    height: 48px;
+    padding: 4px;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-size: .85rem;
+    cursor: pointer;
+    transition: background .14s ease, color .14s ease, border-color .14s ease
+}
+
+.hour-choice:hover,
+.hour-choice.is-start,
+.hour-choice.is-end:not(.is-selected) {
+    border-color: var(--brand);
+    background: color-mix(in srgb, var(--brand) 8%, var(--surface))
+}
+
+.hour-choice.is-selected {
+    border-color: var(--brand);
+    background: var(--brand);
+    color: #fff
+}
+
+.hour-picker-continue {
+    width: 100%;
+    margin-top: 18px
+}
+
+.hour-picker-continue:disabled {
+    cursor: not-allowed;
+    opacity: .55
+}
+
+.booking-date-hours {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 8px;
+    scroll-margin-block-start: 7rem;
+}
+
+.booking-date-hours .btn,
+.booking-date-hours select {
+    min-width: 0;
+    min-height: 46px;
+    padding-inline: 5px;
+}
+
+.hour-picker-form {
+    display: grid;
+    gap: 14px
+}
+
+.hour-picker-form .hour-picker-message {
+    margin-bottom: 0
+}
+
+.hour-picker-extra-fields {
+    display: grid;
+    gap: 7px
+}
+
+.hour-picker-extra-fields label {
+    margin-top: 4px;
+    font-size: .88rem;
+    font-weight: 750
+}
+
+.hour-picker-extra-fields select,
+.hour-picker-extra-fields textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit
+}
+
+.space-information {
+    padding: 8px 0
+}
+
+@media (max-width: 900px) {
+    .space-detail-layout {
+        grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr)
+    }
 }
 
 @media (max-width: 767.98px) {
+    .space-detail-layout {
+        grid-template-columns: 1fr
+    }
+
     .availability-section {
         padding: 18px
     }
@@ -1385,8 +1835,26 @@ html[data-bs-theme="dark"] .time-field .time-control {
         gap: 14px
     }
 
-    .availability-section .availability-date-form {
-        width: 100%
+    .availability-selected-day {
+        justify-content: space-between
+    }
+
+    .availability-calendar {
+        padding: 0
+    }
+
+    .calendar-weekday-row,
+    .calendar-week-row {
+        gap: 2px
+    }
+
+    .availability-day {
+        max-width: 42px;
+        font-size: .84rem
+    }
+
+    .availability-calendar-legend {
+        flex-direction: column
     }
 
     .availability-range {
@@ -1394,18 +1862,18 @@ html[data-bs-theme="dark"] .time-field .time-control {
         gap: 10px
     }
 
-    .availability-range-form {
-        justify-content: stretch;
-        flex-wrap: wrap
-    }
-
-    .availability-range-form label {
-        flex: 1;
-        min-width: 95px
-    }
-
-    .availability-range-form button {
+    .availability-range-toggle {
         width: 100%
+    }
+
+    .hour-picker-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px
+    }
+
+    .hour-choice {
+        width: 100%;
+        height: 46px
     }
 }
 
@@ -1417,6 +1885,17 @@ html[data-bs-theme="dark"] .time-field .time-control {
     border: 1px solid var(--line);
     border-radius: 15px;
     box-shadow: var(--shadow)
+}
+
+.availability-booking-summary {
+    position: static;
+    top: auto;
+    padding: 10px 0 0 24px;
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none
 }
 
 .detail-price {
@@ -2300,6 +2779,249 @@ html[dir="rtl"] .empty-inline i {
     }
 }
 
+/* Review and payment checkout */
+.checkout-page {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 28px 0 48px;
+}
+
+.checkout-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 22px;
+    color: var(--brand);
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.checkout-back:hover {
+    color: var(--brand-dark, #4638b5);
+}
+
+.checkout-layout {
+    display: grid;
+    grid-template-columns: minmax(290px, .78fr) minmax(0, 1.22fr);
+    align-items: start;
+    gap: 26px;
+    direction: ltr;
+}
+
+html[dir="rtl"] .checkout-layout > * {
+    direction: rtl;
+}
+
+.checkout-property-card,
+.checkout-main-card {
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+}
+
+.checkout-property-image {
+    aspect-ratio: 1.45 / 1;
+    background: var(--paper);
+}
+
+.checkout-property-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.checkout-property-info {
+    padding: 24px;
+}
+
+.checkout-property-info h2 {
+    margin: 7px 0 8px;
+    font-size: clamp(1.2rem, 2vw, 1.55rem);
+    font-weight: 850;
+    line-height: 1.35;
+}
+
+.checkout-location,
+.checkout-property-facts {
+    color: var(--muted);
+}
+
+.checkout-location {
+    margin: 0 0 17px;
+}
+
+.checkout-location i,
+.checkout-property-facts i {
+    color: var(--brand);
+    margin-inline-end: 5px;
+}
+
+.checkout-property-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px 18px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    font-size: .9rem;
+}
+
+.checkout-dates {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.checkout-dates > div {
+    display: grid;
+    gap: 6px;
+    padding: 13px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.checkout-dates span,
+.checkout-rate span {
+    color: var(--muted);
+    font-size: .83rem;
+}
+
+.checkout-dates strong {
+    font-size: .92rem;
+}
+
+.checkout-dates strong[dir="ltr"] {
+    text-align: start;
+}
+
+.checkout-rate {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0;
+    padding: 0 0 17px;
+    border-bottom: 1px solid var(--line);
+}
+
+.checkout-rate strong,
+.checkout-total strong:last-child {
+    color: var(--brand);
+}
+
+.checkout-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 17px;
+    font-weight: 800;
+}
+
+.checkout-total strong {
+    font-size: 1.25rem;
+}
+
+.checkout-main-card {
+    padding: clamp(22px, 4vw, 42px);
+}
+
+.checkout-title-row {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    margin-bottom: 26px;
+}
+
+.checkout-title-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 58px;
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--brand) 10%, var(--surface));
+    color: var(--brand);
+    font-size: 1.55rem;
+}
+
+.checkout-title-row h1 {
+    margin: 3px 0 5px;
+    font-size: clamp(1.55rem, 3vw, 2.15rem);
+    font-weight: 850;
+}
+
+.checkout-title-row p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.checkout-lines {
+    margin-bottom: 27px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+.checkout-lines .summary-total {
+    font-size: 1.1rem;
+}
+
+.checkout-payment-section {
+    padding-top: 2px;
+}
+
+.checkout-payment-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+}
+
+.checkout-payment-heading h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 820;
+}
+
+.checkout-payment-heading > span {
+    color: var(--muted);
+    font-size: .86rem;
+}
+
+.checkout-payment-heading i {
+    color: #23815f;
+}
+
+.checkout-payment-section .mysr-form {
+    margin-top: 18px;
+}
+
+.checkout-approval-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 22px;
+    padding: 15px 17px;
+    border-radius: 13px;
+    background: var(--paper);
+    color: var(--muted);
+}
+
+.checkout-approval-note > i {
+    margin-top: 3px;
+    color: var(--brand);
+}
+
+.checkout-approval-note p {
+    margin: 0;
+    font-size: .88rem;
+}
+
 /* Payments and invoices */
 .demo-alert {
     display: flex;
@@ -2635,6 +3357,44 @@ html[data-bs-theme="dark"] .receipt-disclaimer {
 }
 
 @media(max-width:575.98px) {
+    .checkout-page {
+        padding-top: 14px;
+    }
+
+    .checkout-layout {
+        gap: 16px;
+    }
+
+    .checkout-property-card,
+    .checkout-main-card {
+        border-radius: 16px;
+    }
+
+    .checkout-property-info {
+        padding: 18px;
+    }
+
+    .checkout-dates {
+        grid-template-columns: 1fr;
+    }
+
+    .checkout-title-row {
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .checkout-title-icon {
+        flex-basis: 46px;
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+    }
+
+    .checkout-payment-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
     .payment-methods {
         grid-template-columns: 1fr
     }
@@ -2646,6 +3406,29 @@ html[data-bs-theme="dark"] .receipt-disclaimer {
     .attempt-list code,
     .attempt-list small {
         grid-column: 1/-1
+    }
+}
+
+@media(max-width:767.98px) {
+    .booking-review-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media(min-width:576px) and (max-width:900px) {
+    .checkout-layout {
+        grid-template-columns: minmax(250px, .8fr) minmax(0, 1.2fr);
+        gap: 16px;
+    }
+
+    .checkout-property-info {
+        padding: 18px;
+    }
+}
+
+@media(max-width:767.98px) {
+    .checkout-layout {
+        grid-template-columns: 1fr;
     }
 }
 

@@ -1,7 +1,9 @@
-from datetime import date, time as datetime_time
+import calendar
+from datetime import date, time as datetime_time, timedelta
 from decimal import Decimal, InvalidOperation
 import base64
 import json
+import logging
 import uuid
 from urllib.error import HTTPError, URLError
 from urllib.request import Request as URLRequest, urlopen
@@ -21,6 +23,8 @@ from django.views.decorators.http import require_POST
 
 from .forms import BookingForm, SpaceForm, SpacePhotoFormSet
 from .models import Booking, Payment, PaymentAttempt, RefundRequest, Space
+
+logger = logging.getLogger(__name__)
 
 
 # Store the language in the session and prevent external redirects
@@ -143,14 +147,22 @@ def space_list(request):
     start_time = request.GET.get("start_time", "")
     end_time = request.GET.get("end_time", "")
     availability_error = ""
-    parsed_booking_date = parse_date(booking_date) if booking_date else None
-    parsed_start_time = parse_time(start_time) if start_time else None
-    parsed_end_time = parse_time(end_time) if end_time else None
-    if booking_date and start_time and end_time:
+    now = timezone.localtime()
+    try:
+        parsed_booking_date = parse_date(booking_date)
+        parsed_start_time = parse_time(start_time)
+        parsed_end_time = parse_time(end_time)
+    except ValueError:
+        parsed_booking_date = None
+    if start_time or end_time:
         if (
             not parsed_booking_date
+            or parsed_booking_date < now.date()
             or not parsed_start_time
             or not parsed_end_time
+            or start_time != parsed_start_time.strftime("%H:00")
+            or end_time != parsed_end_time.strftime("%H:00")
+            or (parsed_booking_date == now.date() and parsed_start_time <= now.time())
             or parsed_end_time <= parsed_start_time
             or parsed_start_time < datetime_time(8, 0)
             or parsed_end_time > datetime_time(22, 0)
@@ -208,6 +220,43 @@ def space_detail(request, pk):
     selected_date = (
         requested_date if requested_date and requested_date >= today else today
     )
+    requested_month = request.GET.get("month", "")
+    try:
+        month_year, month_number = (int(part) for part in requested_month.split("-", 1))
+        display_month = date(month_year, month_number, 1)
+    except (ValueError, TypeError):
+        display_month = selected_date.replace(day=1)
+    current_month = today.replace(day=1)
+    if display_month < current_month:
+        display_month = current_month
+
+    next_month = (display_month.replace(day=28) + timedelta(days=4)).replace(day=1)
+    previous_month = (display_month - timedelta(days=1)).replace(day=1)
+    booked_dates = set(
+        space.bookings.filter(
+            date__gte=display_month,
+            date__lt=next_month,
+            status__in=[Booking.Status.PENDING, Booking.Status.APPROVED],
+        ).values_list("date", flat=True)
+    )
+    calendar_weeks = []
+    for week in calendar.Calendar(firstweekday=6).monthdatescalendar(
+        display_month.year, display_month.month
+    ):
+        calendar_weeks.append(
+            [
+                {
+                    "date": calendar_day,
+                    "in_month": calendar_day.month == display_month.month,
+                    "is_past": calendar_day < today,
+                    "is_today": calendar_day == today,
+                    "is_selected": calendar_day == selected_date,
+                    "has_bookings": calendar_day in booked_dates,
+                }
+                for calendar_day in week
+            ]
+        )
+
     day_bookings = list(
         space.bookings.filter(
             date=selected_date,
@@ -220,9 +269,9 @@ def space_detail(request, pk):
     closing_minutes = 22 * 60
     availability_cutoff = opening_minutes
     if selected_date == today:
-        availability_cutoff = max(
-            opening_minutes, current_time.hour * 60 + current_time.minute + 1
-        )
+        current_minutes = current_time.hour * 60 + current_time.minute
+        next_full_hour = (current_minutes // 60 + 1) * 60
+        availability_cutoff = max(opening_minutes, next_full_hour)
 
     def add_available_range(start_minute, end_minute):
         if end_minute <= start_minute:
@@ -239,17 +288,22 @@ def space_detail(request, pk):
                 )
             start_minute = past_end
         if end_minute > start_minute:
-            latest_start = end_minute - 1
-            schedule.append(
-                {
-                    "kind": "available",
-                    "start": datetime_time(start_minute // 60, start_minute % 60),
-                    "end": datetime_time(end_minute // 60, end_minute % 60),
-                    "latest_start": datetime_time(
-                        latest_start // 60, latest_start % 60
-                    ),
-                }
-            )
+            first_hour = (start_minute + 59) // 60
+            last_hour = end_minute // 60
+            if last_hour > first_hour:
+                schedule.append(
+                    {
+                        "kind": "available",
+                        "start": datetime_time(
+                            start_minute // 60, start_minute % 60
+                        ),
+                        "end": datetime_time(end_minute // 60, end_minute % 60),
+                        "hours": [
+                            datetime_time(hour, 0)
+                            for hour in range(first_hour, last_hour + 1)
+                        ],
+                    }
+                )
 
     cursor = opening_minutes
     for booking in day_bookings:
@@ -288,9 +342,16 @@ def space_detail(request, pk):
             "space": space,
             "photos": photos,
             "selected_date": selected_date,
+            "display_month": display_month,
+            "previous_month": previous_month,
+            "next_month": next_month,
+            "can_go_previous": display_month > current_month,
+            "calendar_open": request.GET.get("calendar") == "1",
+            "calendar_weeks": calendar_weeks,
             "schedule": schedule,
             "day_bookings": day_bookings,
             "today": today,
+            "activity_choices": Booking.Activity.choices,
         },
     )
 
@@ -303,37 +364,35 @@ def booking_create(request, pk):
     if space.owner_id == request.user.id:
         messages.info(request, "You cannot book a space that you own.")
         return redirect(space.get_absolute_url())
-    initial = {}
     if request.method == "GET":
-        initial_date = parse_date(request.GET.get("date", ""))
-        initial_start = parse_time(request.GET.get("start_time", ""))
-        initial_end = parse_time(request.GET.get("end_time", ""))
-        if (
-            initial_date
-            and initial_date >= timezone.localdate()
-            and initial_start
-            and initial_end
-            and initial_start >= datetime_time(8, 0)
-            and initial_end <= datetime_time(22, 0)
-            and initial_end > initial_start
-        ):
-            initial = {
-                "date": initial_date,
-                "start_time": initial_start,
-                "end_time": initial_end,
-            }
-    form = BookingForm(request.POST or None, space=space, initial=initial)
-    if request.method == "POST" and form.is_valid():
-        booking = form.save(commit=False)
-        booking.space = space
-        booking.organizer = request.user
-        booking.save()
-        Payment.objects.create(booking=booking, amount=booking.estimated_cost)
-        messages.info(
-            request, "Complete the payment to send your request for the host's approval."
-        )
-        return redirect("spaces:payment_checkout", booking_id=booking.pk)
-    return render(request, "spaces/booking_form.html", {"form": form, "space": space})
+        selected_date = parse_date(request.GET.get("date", ""))
+        destination = space.get_absolute_url()
+        if selected_date:
+            destination = f"{destination}?date={selected_date.isoformat()}"
+        return redirect(destination)
+
+    form = BookingForm(request.POST, space=space)
+    if not form.is_valid():
+        for field_errors in form.errors.values():
+            for error in field_errors:
+                messages.error(request, error)
+        selected_date = parse_date(request.POST.get("date", ""))
+        destination = space.get_absolute_url()
+        if selected_date:
+            destination = f"{destination}?date={selected_date.isoformat()}"
+        return redirect(destination)
+
+    booking = form.save(commit=False)
+    booking.space = space
+    booking.organizer = request.user
+    # Use the published venue capacity as the booking's attendee count.
+    booking.attendees = space.capacity
+    booking.save()
+    Payment.objects.create(booking=booking, amount=booking.estimated_cost)
+    messages.info(
+        request, "Complete the payment to send your request for the host's approval."
+    )
+    return redirect("spaces:payment_checkout", booking_id=booking.pk)
 
 
 # Attach payment records to organizer bookings
@@ -418,7 +477,11 @@ def _fetch_moyasar_payment(gateway_payment_id):
     ).decode("ascii")
     api_request = URLRequest(
         f"https://api.moyasar.com/v1/payments/{gateway_payment_id}",
-        headers={"Authorization": f"Basic {credentials}", "Accept": "application/json"},
+        headers={
+            "Authorization": f"Basic {credentials}",
+            "Accept": "application/json",
+            "User-Agent": "EduSpace/1.0 (Django payment verification)",
+        },
         method="GET",
     )
     with urlopen(api_request, timeout=12) as response:
@@ -462,7 +525,29 @@ def moyasar_callback(request, booking_id):
 
     try:
         gateway_payment = _fetch_moyasar_payment(gateway_payment_id)
-    except (HTTPError, URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError):
+    except HTTPError as error:
+        logger.warning("Moyasar payment verification returned HTTP %s.", error.code)
+        messages.error(
+            request,
+            "We could not verify the payment with Moyasar. Please retry or contact the site administrator.",
+        )
+        return redirect("spaces:payment_checkout", booking_id=booking.pk)
+    except URLError as error:
+        logger.warning("Moyasar payment verification network error: %s", error.reason)
+        messages.error(
+            request,
+            "We could not verify the payment with Moyasar. Please retry or contact the site administrator.",
+        )
+        return redirect("spaces:payment_checkout", booking_id=booking.pk)
+    except (TimeoutError, OSError) as error:
+        logger.warning("Moyasar payment verification connection error: %s", error)
+        messages.error(
+            request,
+            "We could not verify the payment with Moyasar. Please retry or contact the site administrator.",
+        )
+        return redirect("spaces:payment_checkout", booking_id=booking.pk)
+    except (ValueError, json.JSONDecodeError):
+        logger.exception("Moyasar payment verification returned an invalid response.")
         messages.error(
             request,
             "We could not verify the payment with Moyasar. Please retry or contact the site administrator.",
