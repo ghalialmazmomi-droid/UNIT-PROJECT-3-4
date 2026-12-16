@@ -3762,3 +3762,170 @@ html[dir="rtl"] .gallery-edit-card .form-check {
         padding: 13px
     }
 }
+/* Booking page form only */
+.form-page .form-card .booking-form {
+    display: grid;
+    gap: 16px;
+}
+
+.form-page .form-card .booking-form label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--ink);
+    font-weight: 700;
+}
+
+.form-page .form-card .booking-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.form-page .form-card .booking-form select,
+.form-page .form-card .booking-form textarea {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 11px 14px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.form-page .form-card .booking-form textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.form-page .form-card .booking-form input:focus,
+.form-page .form-card .booking-form select:focus,
+.form-page .form-card .booking-form textarea:focus {
+    border-color: var(--brand);
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(95, 85, 216, .12);
+}
+
+.form-page .form-card .booking-form .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 6px;
+}
+
+@media (max-width: 576px) {
+    .form-page .form-card .booking-form .form-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .form-page .form-card .booking-form .form-actions .btn {
+        width: 100%;
+    }
+}
+.form-page .form-card .booking-form .form-actions .btn-link {
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.form-page .form-card .booking-form .form-actions .btn-link:hover {
+    color: var(--brand);
+    text-decoration: underline;
+}
+/* Add/edit space form only */
+.form-page .form-card .space-editor-form {
+    margin-top: 24px;
+}
+
+.form-page .form-card .space-editor-form p,
+.form-page .form-card .space-editor-form .mb-3,
+.form-page .form-card .space-editor-form .form-group {
+    margin-bottom: 18px;
+}
+
+.form-page .form-card .space-editor-form label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--ink);
+    font-weight: 700;
+}
+
+.form-page .form-card .space-editor-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.form-page .form-card .space-editor-form select,
+.form-page .form-card .space-editor-form textarea {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 11px 14px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.form-page .form-card .space-editor-form textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.form-page .form-card .space-editor-form input[type="file"] {
+    padding: 9px;
+    background: var(--paper);
+}
+
+.form-page .form-card .space-editor-form input[type="checkbox"],
+.form-page .form-card .space-editor-form input[type="radio"] {
+    accent-color: var(--brand);
+}
+
+.form-page .form-card .space-editor-form input:focus,
+.form-page .form-card .space-editor-form select:focus,
+.form-page .form-card .space-editor-form textarea:focus {
+    border-color: var(--brand);
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(95, 85, 216, .12);
+}
+
+.form-page .form-card .space-editor-form .helptext,
+.form-page .form-card .space-editor-form .form-text {
+    display: block;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: .85rem;
+}
+
+.form-page .form-card .space-editor-form .errorlist {
+    margin: 6px 0 0;
+    padding-inline-start: 20px;
+    color: #c0394b;
+    font-size: .88rem;
+}
+
+.form-page .form-card .space-editor-form .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.form-page .form-card .space-editor-form .form-actions .btn-link {
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.form-page .form-card .space-editor-form .form-actions .btn-link:hover {
+    color: var(--brand);
+    text-decoration: underline;
+}
+
+@media (max-width: 576px) {
+    .form-page .form-card .space-editor-form .form-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .form-page .form-card .space-editor-form .form-actions .btn {
+        width: 100%;
+    }
+}
