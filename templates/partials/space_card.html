@@ -2,11 +2,11 @@
 <article class="space-card h-100">
     <a class="space-card-image"
        href="{% url 'spaces:detail' space.pk %}"
-       aria-label="View {{ space.name }}">
+       aria-label="View {{ space.display_name }}">
         {# Use the venue image or fall back to a category image #}
         {% if space.display_url %}
             <img src="{{ space.display_url }}"
-                 alt="{{ space.name }} — {{ space.get_category_display }}"
+                 alt="{{ space.display_name }} — {{ space.get_category_display }}"
                  loading="lazy">
         {% elif space.category == "classroom" %}
             <img src="https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&amp;fit=crop&amp;w=1400&amp;q=85"
@@ -49,9 +49,9 @@
             </span>
         </div>
         <h3>
-            <a href="{% url 'spaces:detail' space.pk %}">{{ space.name }}</a>
+            <a href="{% url 'spaces:detail' space.pk %}">{{ space.display_name }}</a>
         </h3>
-        <p class="space-summary">{{ space.description|truncatewords:18 }}</p>
+        <p class="space-summary">{{ space.display_description|truncatewords:18 }}</p>
         <div class="card-bottom">
             <span class="price">
                 <strong>{{ space.price_per_hour|floatformat:0 }}</strong>

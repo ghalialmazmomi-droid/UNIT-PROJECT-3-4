@@ -30,7 +30,7 @@
                         <tr>
                             <td>
                                 <a class="table-link"
-                                       href="{% url 'spaces:detail' payment.booking.space.pk %}">{{ payment.booking.space.name }}
+                                       href="{% url 'spaces:detail' payment.booking.space.pk %}">{{ payment.booking.space.display_name }}
                                 </a>
                             </td>
                             <td>{{ payment.booking.date|date:'M j, Y' }}</td>

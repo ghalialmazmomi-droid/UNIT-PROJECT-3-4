@@ -269,41 +269,23 @@
     const districtSelect = document.querySelector('[data-district-select]');
     const otherDistrict = document.querySelector('[data-district-other]');
     if (citySelect && districtSelect) {
-        const districts = {
-            Riyadh: ['Al Olaya', 'Al Malqa', 'Al Yasmin', 'Al Narjis', 'Al Wurud', 'Al Muruj', 'Al Rabwah'],
-            Jeddah: ['Al Hamra', 'Al Rawdah', 'Al Salamah', 'Al Zahra', 'Al Shati', 'Al Safa'],
-            Mecca: ['Al Aziziyah', 'Al Shawqiyah', 'Al Awali', 'Al Rusayfah'],
-            Medina: ['Qurban', 'Al Aqiq', 'Al Iskan', 'Al Jamawat'],
-            Dammam: ['Al Faisaliyah', 'Al Shati', 'Al Badiyah', 'Al Nada'],
-            Khobar: ['Al Aqrabiyah', 'Al Ulaya', 'Al Rakah', 'Al Hamra']
-        };
-        const updateDistricts = (keepSelection) => {
-            const selected = keepSelection ? districtSelect.value : '';
-            const placeholder = document.createElement('option');
-            placeholder.value = '';
-            placeholder.textContent = root.lang === 'ar' ? 'اختر الحي' : 'Select a district';
-            const options = (districts[citySelect.value] || []).map((name) => {
-                const option = document.createElement('option');
-                option.value = name;
-                option.textContent = name;
-                return option;
-            });
-            const other = document.createElement('option');
-            other.value = '__other__';
-            other.textContent = root.lang === 'ar' ? 'حي آخر' : 'Other';
-            districtSelect.replaceChildren(placeholder, ...options, other);
-            if (options.some((option) => option.value === selected)) {
-                districtSelect.value = selected;
-            } else if (selected === '__other__') {
-                districtSelect.value = selected;
-            }
-            if (otherDistrict) {
-                otherDistrict.hidden = districtSelect.value !== '__other__';
-                otherDistrict.required = districtSelect.value === '__other__';
-            }
-        };
-        updateDistricts(true);
-        citySelect.addEventListener('change', () => updateDistricts(false));
+        const districts = JSON.parse(document.getElementById('district-options')?.textContent || '{}');
+        // Preserve the server's initial selection, including custom neighborhoods.
+        if (otherDistrict) {
+            otherDistrict.hidden = districtSelect.value !== '__other__';
+            otherDistrict.required = !otherDistrict.hidden;
+        }
+        citySelect.addEventListener('change', () => {
+            const options = (districts[citySelect.value] || []).map(
+                ([value, label]) => new Option(label, value)
+            );
+            districtSelect.replaceChildren(
+                new Option(root.lang === 'ar' ? 'اختر الحي' : 'Select a district', ''),
+                ...options,
+                new Option(root.lang === 'ar' ? 'حي آخر' : 'Other', '__other__')
+            );
+            districtSelect.dispatchEvent(new Event('change'));
+        });
         districtSelect.addEventListener('change', () => {
             if (!otherDistrict) return;
             otherDistrict.hidden = districtSelect.value !== '__other__';

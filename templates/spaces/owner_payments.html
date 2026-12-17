@@ -60,7 +60,7 @@
                     {% for payment in payments %}
                         <tr>
                             <td>
-                                <strong>{{ payment.booking.space.name }}</strong>
+                                <strong>{{ payment.booking.space.display_name }}</strong>
                                 <br>
                                 <small>{{ payment.booking.organizer.get_full_name|default:payment.booking.organizer.username }}</small>
                             </td>

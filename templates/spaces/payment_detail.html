@@ -15,7 +15,7 @@
                         Payment details
                     {% endif %}
                 </h1>
-                <p>Booking at {{ payment.booking.space.name }} · {{ payment.booking.date|date:'M j, Y' }}</p>
+                <p>Booking at {{ payment.booking.space.display_name }} · {{ payment.booking.date|date:'M j, Y' }}</p>
             </div>
             <button class="btn btn-outline-primary no-print" onclick="window.print()">
                 <i class="bi bi-printer"></i>
@@ -43,7 +43,7 @@
                         <div>
                             <dt>Booking</dt>
                             <dd>
-                                {{ payment.booking.space.name }}
+                                {{ payment.booking.space.display_name }}
                             </dd>
                         </div>
                         <div>

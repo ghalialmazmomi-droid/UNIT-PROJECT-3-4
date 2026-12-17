@@ -28,6 +28,7 @@
             </label>
             {% if field.name == "district" %}
                 <div class="district-picker">
+                    {{ form.district_options|json_script:"district-options" }}
                     {{ field.as_widget }}
                     <input class="form-control mt-2" type="text" name="district_other"
                            data-district-other placeholder="Enter neighborhood"

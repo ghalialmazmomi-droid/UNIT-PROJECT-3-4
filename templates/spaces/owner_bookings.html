@@ -8,7 +8,7 @@
         <div>
             <span class="eyebrow eyebrow-muted">Manage reservations</span>
             <h1>{% if upcoming %}Upcoming bookings{% else %}Booking requests{% endif %}</h1>
-            {% if selected_space %}<h2>{{ selected_space.name }}</h2>{% endif %}
+            {% if selected_space %}<h2>{{ selected_space.display_name }}</h2>{% endif %}
             <p>Review requests for the spaces you host.</p>
         </div>
     </header>
@@ -41,7 +41,7 @@
             <div class="col-12 col-lg-6">
                 <article class="request-card">
                     <div class="d-flex justify-content-between gap-2">
-                        <h2>{{ booking.space.name }}</h2>
+                        <h2>{{ booking.space.display_name }}</h2>
                         <span class="status-pill status-{{ booking.status }}">{{ booking.get_status_display }}</span>
                     </div>
                     <p>

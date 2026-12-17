@@ -2,7 +2,7 @@
 {# Venue details and availability #}
 {% load static i18n %}
 {% block title %}
-    {{ space.name }} | EduSpace
+    {{ space.display_name }} | EduSpace
 {% endblock %}
 {% block content %}
     <nav aria-label="Breadcrumb" class="breadcrumb-wrap">
@@ -14,10 +14,10 @@
             <a href="{% url 'spaces:list' %}">Spaces</a>
         {% endif %}
         <i class="bi bi-chevron-right"></i>
-        <span>{{ space.name }}</span>
+        <span>{{ space.display_name }}</span>
     </nav>
     <section class="space-gallery"
-             aria-label="Photo gallery for {{ space.name }}"
+             aria-label="Photo gallery for {{ space.display_name }}"
              id="spaceGallery">
 
         {# Featured photo and photographer credit #}
@@ -31,7 +31,7 @@
                 {% if space.display_url %}
                     <img id="spaceGalleryMain"
                          src="{{ space.display_url }}"
-                         alt="{{ space.name }} — {{ space.get_category_display }}"
+                         alt="{{ space.display_name }} — {{ space.get_category_display }}"
                          fetchpriority="high">
                 {% elif space.category == "classroom" %}
                     <img id="spaceGalleryMain"
@@ -83,13 +83,13 @@
                         class="gallery-thumb"
                         data-gallery-thumb
                         data-src="{{ photo.display_url }}"
-                        data-alt="{{ photo.caption|default:space.name }}"
+                        data-alt="{{ photo.caption|default:space.display_name }}"
                         data-credit="{{ photo.photo_credit }}"
                         data-credit-url="{{ photo.photo_credit_url }}"
                         aria-pressed="false"
-                        aria-label="Show photo: {{ photo.caption|default:space.name }}">
+                        aria-label="Show photo: {{ photo.caption|default:space.display_name }}">
                     <img src="{{ photo.display_url }}"
-                         alt="{{ photo.caption|default:space.name }}"
+                         alt="{{ photo.caption|default:space.display_name }}"
                          loading="lazy">
                     <span class="gallery-thumb-caption">{{ photo.caption|default:'More photos' }}</span>
                 </button>
@@ -274,7 +274,7 @@
     <section class="space-information" dir="{{ request.LANGUAGE_CODE|language_bidi|yesno:'rtl,ltr' }}">
             <div class="detail-title">
                 <div>
-                    <h1>{{ space.name }}</h1>
+                    <h1>{{ space.display_name }}</h1>
                     <p>
                         <i class="bi bi-geo-alt"></i>
                         {{ space.address }}، {{ space.city }}
@@ -292,12 +292,12 @@
             {% endif %}
             <div class="detail-section">
                 <h2>About this space</h2>
-                <p class="detail-description">{{ space.description|linebreaksbr }}</p>
+                <p class="detail-description">{{ space.display_description|linebreaksbr }}</p>
             </div>
             <div class="detail-section">
                 <h2>Equipment & amenities</h2>
                 <div class="amenity-list">
-                    {% for amenity in space.amenity_list %}
+                    {% for amenity in space.display_amenity_list %}
                         <span>
                             <i class="bi bi-check2"></i>
                             {{ amenity }}
@@ -309,7 +309,7 @@
             </div>
             <div class="detail-section">
                 <h2>Room layout</h2>
-                <p>{{ space.layout|default:'Ask the host about room setup.' }}</p>
+                <p>{{ space.display_layout|default:'Ask the host about room setup.' }}</p>
             </div>
         </section>
     </div>

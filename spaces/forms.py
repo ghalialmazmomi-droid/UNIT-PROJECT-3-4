@@ -2,7 +2,9 @@ from django import forms
 from datetime import time
 from decimal import Decimal
 from django.forms import inlineformset_factory
-from django.utils import timezone
+from django.utils import timezone, translation
+
+from .middleware import UI_AR
 
 from .models import Booking, Space, SpacePhoto
 
@@ -23,6 +25,15 @@ class SpaceForm(forms.ModelForm):
         "Dammam": ("Al Faisaliyah", "Al Shati", "Al Badiyah", "Al Nada"),
         "Khobar": ("Al Aqrabiyah", "Al Ulaya", "Al Rakah", "Al Hamra"),
     }
+
+    @property
+    def district_options(self):
+        arabic = translation.get_language() == "ar"
+        return {
+            city: [(name, UI_AR.get(name, name) if arabic else name) for name in names]
+            for city, names in self.CITY_DISTRICTS.items()
+        }
+
     CAPACITY_CHOICES = (
         (10, "1–10 people"), (12, "11–12 people"), (16, "13–16 people"),
         (20, "17–20 people"), (30, "21–30 people"), (50, "31–50 people"),
@@ -122,6 +133,7 @@ class SpaceForm(forms.ModelForm):
 
     class Meta:
         model = Space
+        labels = {"address": "Address (National Address)"}
         fields = [
             "name",
             "category",

@@ -70,10 +70,10 @@
                             <td>
                                 {% if space.is_published %}
                                 <a class="table-link"
-                                       href="{% url 'spaces:detail' space.pk %}">{{ space.name }}
+                                       href="{% url 'spaces:detail' space.pk %}">{{ space.display_name }}
                                 </a>
                                 {% else %}
-                                    <strong>{{ space.name }}</strong>
+                                    <strong>{{ space.display_name }}</strong>
                                 {% endif %}
                             </td>
                             <td>{{ space.city }}</td>
@@ -124,7 +124,7 @@
                 <div class="col-12 col-lg-6">
                     <article class="request-card">
                         <div class="d-flex justify-content-between gap-2">
-                            <h3>{{ booking.space.name }}</h3>
+                            <h3>{{ booking.space.display_name }}</h3>
                             <span class="status-pill status-pending">Pending review</span>
                         </div>
                         <p>

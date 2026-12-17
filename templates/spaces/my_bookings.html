@@ -24,7 +24,7 @@
                     </div>
                     <div class="booking-info">
                         <h2>
-                            <a href="{% url 'spaces:booking_detail' booking.pk %}">{{ booking.space.name }}</a>
+                            <a href="{% url 'spaces:booking_detail' booking.pk %}">{{ booking.space.display_name }}</a>
                         </h2>
                         <p>{{ booking.space.city }} · {{ booking.get_activity_display }} · {{ booking.start_time|time:'H:i' }}–{{ booking.end_time|time:'H:i' }}</p>
                         <span class="status-pill status-{{ booking.status }}">{{ booking.get_status_display }}</span>

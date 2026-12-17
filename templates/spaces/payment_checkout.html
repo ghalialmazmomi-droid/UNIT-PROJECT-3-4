@@ -20,7 +20,7 @@
                 <div class="checkout-property-image">
                     {% if booking.space.display_url %}
                         <img src="{{ booking.space.display_url }}"
-                             alt="{{ booking.space.name }}"
+                             alt="{{ booking.space.display_name }}"
                              fetchpriority="high">
                     {% elif booking.space.category == "classroom" %}
                         <img src="https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&amp;fit=crop&amp;w=1200&amp;q=85"
@@ -41,7 +41,7 @@
                 </div>
                 <div class="checkout-property-info">
                     <span class="eyebrow eyebrow-muted">Booking summary</span>
-                    <h2>{{ booking.space.name }}</h2>
+                    <h2>{{ booking.space.display_name }}</h2>
                     <p class="checkout-location">
                         <i class="bi bi-geo-alt-fill"></i>
                         {{ booking.space.city }}{% if booking.space.district %} · {{ booking.space.district }}{% endif %}
