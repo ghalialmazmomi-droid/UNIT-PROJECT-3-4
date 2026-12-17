@@ -35,17 +35,12 @@
                 <i class="bi bi-calendar-check"></i>
             </span>
             <span>Confirmed bookings</span>
-            <strong>
-                {# List venue details #}
-                {% for space in spaces %}
-                    {{ space.booking_count }}
-                    {% if not forloop.last %}
-                        +
-                    {% endif %}
-                {% empty %}
-                    0
-                {% endfor %}
-            </strong>
+            <strong>{{ confirmed_count }}</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon stat-blue"><i class="bi bi-calendar-event"></i></span>
+            <a class="table-link" href="{% url 'spaces:owner_bookings' %}?upcoming=1">Upcoming bookings</a>
+            <strong>{{ upcoming_count }}</strong>
         </div>
     </div>
     <section class="dashboard-section">
@@ -62,7 +57,8 @@
                         <th>Space</th>
                         <th>City</th>
                         <th>Capacity</th>
-                        <th>Bookings</th>
+                        <th>Confirmed bookings</th>
+                        <th>Upcoming bookings</th>
                         <th>Status</th>
                         <th></th>
                     </tr>
@@ -72,15 +68,26 @@
                     {% for space in spaces %}
                         <tr>
                             <td>
+                                {% if space.is_published %}
                                 <a class="table-link"
                                        href="{% url 'spaces:detail' space.pk %}">{{ space.name }}
                                 </a>
+                                {% else %}
+                                    <strong>{{ space.name }}</strong>
+                                {% endif %}
                             </td>
                             <td>{{ space.city }}</td>
-                            <td>{{ space.capacity }}</td>
+                            <td>{{ space.capacity|default_if_none:"—" }}</td>
                             <td>{{ space.booking_count }}</td>
                             <td>
-                                {% if space.is_published %}
+                                <a class="table-link" href="{% url 'spaces:owner_bookings' %}?space={{ space.pk }}&amp;upcoming=1">
+                                    Upcoming bookings <bdi>({{ space.upcoming_count }})</bdi>
+                                </a>
+                            </td>
+                            <td>
+                                {% if space.pending_approval %}
+                                    <span class="status-pill status-pending">Awaiting admin approval</span>
+                                {% elif space.is_published %}
                                     <span class="status-pill status-approved">Published</span>
                                 {% else %}
                                     <span class="status-pill status-cancelled">Hidden</span>
@@ -94,7 +101,7 @@
                         </tr>
                     {% empty %}
                         <tr>
-                            <td colspan="6" class="table-empty">You haven’t listed a space yet. Add one to start receiving requests.</td>
+                            <td colspan="7" class="table-empty">You haven’t listed a space yet. Add one to start receiving requests.</td>
                         </tr>
                     {% endfor %}
                 </tbody>

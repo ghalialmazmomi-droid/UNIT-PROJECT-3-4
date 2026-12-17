@@ -80,6 +80,7 @@ def space_list(request):
     )
     available_capacities = list(
         Space.objects.filter(is_published=True)
+        .exclude(capacity__isnull=True)
         .values_list("capacity", flat=True)
         .distinct()
     )
@@ -386,7 +387,8 @@ def booking_create(request, pk):
     booking.space = space
     booking.organizer = request.user
     # Use the published venue capacity as the booking's attendee count.
-    booking.attendees = space.capacity
+    if space.capacity is not None:
+        booking.attendees = space.capacity
     booking.save()
     Payment.objects.create(booking=booking, amount=booking.estimated_cost)
     messages.info(
@@ -893,10 +895,26 @@ def refund_decision(request, refund_id):
     return redirect("spaces:owner_refunds")
 
 
+def upcoming_booking_times(prefix=""):
+    now = timezone.localtime()
+    return Q(**{f"{prefix}date__gt": now.date()}) | Q(
+        **{f"{prefix}date": now.date(), f"{prefix}start_time__gt": now.time()}
+    )
+
+
 # Summarize activity across the host's venues
 @login_required
 def owner_dashboard(request):
-    owned_spaces = Space.objects.filter(owner=request.user)
+    confirmed_filter = Q(
+        bookings__status=Booking.Status.APPROVED,
+        bookings__payment__status=Payment.Status.PAID,
+    )
+    owned_spaces = list(Space.objects.filter(owner=request.user).annotate(
+        booking_count=Count("bookings", filter=confirmed_filter),
+        upcoming_count=Count(
+            "bookings", filter=confirmed_filter & upcoming_booking_times("bookings__")
+        ),
+    ))
     pending = (
         Booking.objects.filter(
             space__owner=request.user,
@@ -910,11 +928,9 @@ def owner_dashboard(request):
         request,
         "spaces/host_spaces.html",
         {
-            "spaces": owned_spaces.annotate(
-                booking_count=Count(
-                    "bookings", filter=Q(bookings__status=Booking.Status.APPROVED)
-                )
-            ),
+            "spaces": owned_spaces,
+            "confirmed_count": sum(space.booking_count for space in owned_spaces),
+            "upcoming_count": sum(space.upcoming_count for space in owned_spaces),
             "pending": pending,
             "pending_count": Booking.objects.filter(
                 space__owner=request.user,
@@ -929,16 +945,41 @@ def owner_dashboard(request):
 def _space_editor(request, space):
     creating = space.pk is None
     data = request.POST if request.method == "POST" else None
-    form = SpaceForm(data, request.FILES, instance=space)
-    photos = SpacePhotoFormSet(data, request.FILES, instance=space)
-    if data is not None and all([form.is_valid(), photos.is_valid()]):
+    files = request.FILES if data is not None else None
+    form = SpaceForm(data, files, instance=space)
+    # An omitted gallery leaves existing photos intact. Validate any submitted gallery.
+    gallery_submitted = data is not None and any(
+        key.startswith("photos-") for source in (data, files) for key in source
+    )
+    photos = (
+        SpacePhotoFormSet(data, files, instance=space)
+        if gallery_submitted else SpacePhotoFormSet(instance=space)
+    )
+    # Associate every field with the venue editor, including hidden gallery counts.
+    for editor_form in (form, photos.management_form, *photos.forms):
+        for field in editor_form.fields.values():
+            field.widget.attrs["form"] = "space-editor"
+    for bound_field in form:
+        if bound_field.errors:
+            bound_field.field.widget.attrs["class"] = (
+                bound_field.field.widget.attrs.get("class", "") + " is-invalid"
+            ).strip()
+            bound_field.field.widget.attrs["aria-invalid"] = "true"
+    gallery_incomplete = gallery_submitted and not photos.management_form.is_valid()
+    if data is not None and all([form.is_valid(), not gallery_submitted or photos.is_valid()]):
         # Track only fresh uploads so rollback never removes an existing file.
-        uploads = [space.cover_image] + [entry.instance.image for entry in photos.forms]
-        uploads = [file for file in uploads if file and not file._committed]
+        uploads = [space.cover_image]
+        if gallery_submitted:
+            uploads.extend(entry.instance.image for entry in photos.forms)
+        uploads = [upload for upload in uploads if upload and not upload._committed]
         try:
             with transaction.atomic():
+                if creating:
+                    space.is_published = False
+                    space.pending_approval = True
                 form.save()
-                photos.save()
+                if gallery_submitted:
+                    photos.save()
         except Exception:
             for file in uploads:
                 if file._committed:
@@ -946,15 +987,23 @@ def _space_editor(request, space):
             raise
         messages.success(
             request,
-            "Your space has been added." if creating else "Your changes have been saved.",
+            "Your space was submitted for approval." if creating else "Your changes have been saved.",
         )
         return redirect("spaces:owner_dashboard")
+    if data is not None:
+        if gallery_incomplete:
+            messages.error(request, "The gallery upload was incomplete. Select your additional photos again.")
+            photos = SpacePhotoFormSet(instance=space)
+            for editor_form in (photos.management_form, *photos.forms):
+                for field in editor_form.fields.values():
+                    field.widget.attrs["form"] = "space-editor"
     return render(
         request,
         "spaces/space_form.html",
         {
             "form": form,
             "photo_formset": photos,
+            "save_attempted": data is not None,
             "space": None if creating else space,
             "title": "List a learning space" if creating else "Edit space",
         },
@@ -992,6 +1041,20 @@ def owner_bookings(request):
         .select_related("space", "organizer", "check_in", "payment")
         .order_by("date", "start_time")
     )
+    selected_space = None
+    space_id = request.GET.get("space", "")
+    if space_id:
+        if not space_id.isascii() or not space_id.isdecimal() or len(space_id) > 18:
+            return HttpResponseBadRequest("Invalid space.")
+        selected_space = get_object_or_404(Space, pk=int(space_id), owner=request.user)
+        bookings = bookings.filter(space=selected_space)
+    upcoming = request.GET.get("upcoming") == "1"
+    if upcoming:
+        bookings = bookings.filter(
+            upcoming_booking_times(),
+            status=Booking.Status.APPROVED,
+            payment__status=Payment.Status.PAID,
+        )
     status = request.GET.get("status", "")
     if status in dict(Booking.Status.choices):
         bookings = bookings.filter(status=status)
@@ -1006,6 +1069,8 @@ def owner_bookings(request):
         {
             "bookings": bookings,
             "statuses": Booking.Status.choices,
+            "selected_space": selected_space,
+            "upcoming": upcoming,
             "selected_status": status,
         },
     )

@@ -117,17 +117,19 @@
                     <strong>{{ space.price_per_hour|floatformat:0 }}</strong>
                     <span>SAR / hour</span>
                 </div>
+                {% if space.capacity %}
                 <div class="availability-capacity">
                     <i class="bi bi-people"></i>
                     <span>Capacity</span>
                     <strong>{{ space.capacity }} people</strong>
                 </div>
+                {% endif %}
             </div>
         </div>
         <form class="hour-picker-form" method="post" action="{% url 'spaces:book' space.pk %}" data-booking-hours>
             {% csrf_token %}
             <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
-            <input type="hidden" name="attendees" value="{{ space.capacity }}">
+            {% if space.capacity %}<input type="hidden" name="attendees" value="{{ space.capacity }}">{% endif %}
             <div class="booking-date-hours" id="booking-times">
                 <div class="hour-picker-extra-fields">
                     <span>Booking date</span>
@@ -167,7 +169,13 @@
                 </div>
             </div>
             <p class="muted" data-no-hours hidden>No available hours on this date.</p>
-            {% if user.is_authenticated and user.id != space.owner_id %}
+            {% if user.is_authenticated and user.id == space.owner_id %}
+                <a class="btn btn-outline-primary" href="{% url 'spaces:owner_bookings' %}?space={{ space.pk }}&amp;upcoming=1">Upcoming bookings</a>
+            {% elif user.is_authenticated %}
+                {% if not space.capacity %}
+                    <label for="booking-attendees">Number of attendees</label>
+                    <input class="form-control" id="booking-attendees" name="attendees" type="number" min="1" required>
+                {% endif %}
                 <div class="hour-picker-extra-fields">
                     <label for="activity-booking">Activity type</label>
                     <select id="activity-booking" name="activity" required>
@@ -184,8 +192,6 @@
                     Continue to payment
                     <i class="bi bi-arrow-up-right"></i>
                 </button>
-            {% elif user.is_authenticated %}
-                <p class="muted">You cannot book a space that you own.</p>
             {% else %}
                 <a class="btn btn-primary" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">Log in to book</a>
             {% endif %}
@@ -274,11 +280,16 @@
                         {{ space.address }}، {{ space.city }}
                     </p>
                 </div>
+                {% if space.capacity %}
                 <span class="capacity-tag">
                     <i class="bi bi-people"></i>
                     Up to {{ space.capacity }} people
                 </span>
+                {% endif %}
             </div>
+            {% if space.maps_link %}
+                <a class="btn btn-outline-primary" href="{{ space.maps_link }}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+            {% endif %}
             <div class="detail-section">
                 <h2>About this space</h2>
                 <p class="detail-description">{{ space.description|linebreaksbr }}</p>

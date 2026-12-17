@@ -10,7 +10,6 @@
         </div>
     </div>
     <p>Upload photos or add public links.</p>
-    {{ photo_formset.management_form }}
     {% if photo_formset.non_form_errors %}
         <div class="alert alert-danger">{{ photo_formset.non_form_errors }}</div>
     {% endif %}

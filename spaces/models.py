@@ -1,7 +1,8 @@
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, URLValidator
 from django.db import models
 from django.urls import reverse
 
@@ -27,7 +28,10 @@ class Space(models.Model):
     city = models.CharField("City", max_length=80)
     district = models.CharField("District", max_length=80, blank=True)
     address = models.CharField("Address", max_length=180)
-    capacity = models.PositiveIntegerField("Capacity", validators=[MinValueValidator(1)])
+    maps_url = models.CharField("Google Maps link", blank=True, max_length=500)
+    capacity = models.PositiveIntegerField(
+        "Capacity", blank=True, null=True, validators=[MinValueValidator(1)]
+    )
     layout = models.CharField("Room layout", max_length=120, blank=True)
     amenities = models.CharField(
         "Amenities",
@@ -49,6 +53,7 @@ class Space(models.Model):
     photo_credit = models.CharField("Photo credit", max_length=100, blank=True)
     photo_credit_url = models.URLField("Photo credit URL", blank=True)
     is_published = models.BooleanField("Published", default=True)
+    pending_approval = models.BooleanField("Pending approval", default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -61,6 +66,14 @@ class Space(models.Model):
 
     def get_absolute_url(self):
         return reverse("spaces:detail", kwargs={"pk": self.pk})
+
+    @property
+    def maps_link(self):
+        try:
+            URLValidator(schemes=["http", "https"])(self.maps_url)
+        except ValidationError:
+            return ""
+        return self.maps_url
 
     # Split amenities on Arabic and English commas
     @property
