@@ -1,6 +1,6 @@
 {% extends "spaces/base.html" %}
 {# Venue details and availability #}
-{% load static %}
+{% load static i18n %}
 {% block title %}
     {{ space.name }} | EduSpace
 {% endblock %}
@@ -8,7 +8,11 @@
     <nav aria-label="Breadcrumb" class="breadcrumb-wrap">
         <a href="{% url 'spaces:home' %}">Home</a>
         <i class="bi bi-chevron-right"></i>
-        <a href="{% url 'spaces:list' %}">Spaces</a>
+        {% if reservation %}
+            <a href="{% url 'spaces:my_bookings' %}">My bookings</a>
+        {% else %}
+            <a href="{% url 'spaces:list' %}">Spaces</a>
+        {% endif %}
         <i class="bi bi-chevron-right"></i>
         <span>{{ space.name }}</span>
     </nav>
@@ -98,9 +102,12 @@
             {% endfor %}
         </div>
     </section>
-    <div class="space-detail-layout">
+    <div class="space-detail-layout"{% if not reservation %} dir="rtl"{% endif %}>
+    {% if reservation %}
+        {% include "spaces/_reservation.html" %}
+    {% else %}
     <section class="availability-section"
-             aria-labelledby="availabilityTitle">
+             dir="{{ request.LANGUAGE_CODE|language_bidi|yesno:'rtl,ltr' }}" aria-labelledby="availabilityTitle">
         <div class="availability-section-heading">
             <div class="availability-booking-title">
                 <span class="eyebrow eyebrow-muted">New booking</span>
@@ -251,14 +258,14 @@
                     </div>
                 {% endfor %}
             </div>
-        </div>
             <div class="availability-calendar-legend">
                 <span><i class="calendar-day-dot"></i> Some hours have bookings</span>
             </div>
             </div>
         </dialog>
     </section>
-    <section class="space-information">
+    {% endif %}
+    <section class="space-information" dir="{{ request.LANGUAGE_CODE|language_bidi|yesno:'rtl,ltr' }}">
             <div class="detail-title">
                 <div>
                     <h1>{{ space.name }}</h1>
@@ -297,6 +304,9 @@
     </div>
 {% endblock %}
 {% block extra_js %}
+    {% if reservation %}
+        <script src="{% static 'js/booking-clock.js' %}"></script>
+    {% endif %}
     {# Update the featured image and credit on thumbnail selection #}
     <script>
         (() => {

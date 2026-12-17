@@ -79,6 +79,15 @@
                             Awaiting customer payment before review.
                         </p>
                     {% endif %}
+                    {% if booking.check_in %}
+                        <p class="status-pill status-approved">Checked in at <bdi>{{ booking.check_in.entered_at|time:'H:i:s' }}</bdi></p>
+                    {% elif booking.can_check_in %}
+                        <form method="post" action="{% url 'spaces:booking_check_in' booking.pk %}"
+                              data-confirm="Confirm that the customer has arrived?">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-primary">Confirm check-in</button>
+                        </form>
+                    {% endif %}
                 </article>
             </div>
         {% empty %}

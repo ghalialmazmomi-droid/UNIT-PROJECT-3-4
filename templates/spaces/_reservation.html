@@ -1,0 +1,52 @@
+<section class="availability-section" aria-labelledby="reservation-title">
+    <h2 class="h4" id="reservation-title">Booking details</h2>
+    <span class="status-pill status-{{ reservation.status }}">{{ reservation.get_status_display }}</span>
+    {% if reservation.payment %}
+        <span class="status-pill payment-{{ reservation.payment.status }}">{{ reservation.payment.get_status_display }}</span>
+    {% endif %}
+    <dl class="mt-3">
+        <dt>Booking date</dt>
+        <dd><bdi dir="ltr">{{ reservation.date|date:'Y/m/d' }}</bdi></dd>
+        <dt>Time</dt>
+        <dd><bdi dir="ltr">{{ reservation.start_time|time:'H:i' }} – {{ reservation.end_time|time:'H:i' }}</bdi></dd>
+        <dt>Activity type</dt>
+        <dd>{{ reservation.get_activity_display }}</dd>
+    </dl>
+    {% if clock.active or clock.entered %}
+        <div id="booking-clock" data-url="{% url 'spaces:booking_clock' reservation.pk %}"
+             class="rounded-4 border p-3 mb-3" style="background:var(--paper);font-variant-numeric:tabular-nums">
+            <div id="entry-status" aria-live="polite">
+                <span id="waiting" {% if clock.entered %}hidden{% endif %}>No check-in recorded</span>
+                <strong id="arrived" class="text-success" {% if not clock.entered %}hidden{% endif %}>
+                    <i class="bi bi-check-circle"></i> Checked in at <bdi>{{ clock.entered|time:'H:i:s' }}</bdi>
+                </strong>
+            </div>
+            <div id="time-panel" hidden>
+                <hr>
+                <strong id="ongoing" hidden>Booking in progress</strong>
+                <strong id="ended" hidden>Booking ended</strong>
+                <div class="d-flex flex-wrap gap-3 justify-content-between mt-2">
+                    <div id="elapsed" hidden>
+                        <span id="since">Time since check-in</span>
+                        <span id="duration" hidden>Time after check-in</span>
+                        <bdi dir="ltr" class="d-block fs-4 fw-bold"></bdi>
+                    </div>
+                    <div>
+                        <span id="until">Starts in</span>
+                        <span id="left" hidden>Time remaining</span>
+                        <bdi id="remaining" dir="ltr" class="d-block fs-4 fw-bold text-primary"></bdi>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {{ clock|json_script:"clock-data" }}
+    {% endif %}
+    {% if reservation.payment %}
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <strong>{{ reservation.payment.amount|floatformat:2 }} SAR</strong>
+            <a href="{% url 'spaces:payment_detail' reservation.payment.pk %}">Payment details</a>
+        </div>
+    {% endif %}
+    {% if reservation.rejection_reason %}<p>{{ reservation.rejection_reason }}</p>{% endif %}
+    <a class="btn btn-outline-primary mt-3 w-100" href="{% url 'spaces:my_bookings' %}">My bookings</a>
+</section>
