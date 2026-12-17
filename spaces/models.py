@@ -56,6 +56,45 @@ class Space(models.Model):
     pending_approval = models.BooleanField("Pending approval", default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    name_translation = models.TextField("Other language: name", blank=True)
+    description_translation = models.TextField("Other language: description", blank=True)
+    layout_translation = models.TextField("Other language: layout", blank=True)
+    amenities_translation = models.TextField("Other language: amenities", blank=True)
+
+    def save(self, *args, **kwargs):
+        from .venue_translation import FIELDS
+        update = kwargs.get("update_fields")
+        if self.pk and not self._state.adding:
+            previous = Space.objects.filter(pk=self.pk).values().first()
+            for field in FIELDS:
+                if previous and (update is None or field in update) and previous[field] != getattr(self, field):
+                    dest = field + "_translation"
+                    if getattr(self, dest) == previous[dest]:
+                        setattr(self, dest, "")
+                        if update is not None:
+                            kwargs["update_fields"] = set(kwargs["update_fields"]) | {dest}
+        super().save(*args, **kwargs)
+
+    @property
+    def display_name(self):
+        from .venue_translation import display
+        return display(self, "name")
+
+    @property
+    def display_description(self):
+        from .venue_translation import display
+        return display(self, "description")
+
+    @property
+    def display_layout(self):
+        from .venue_translation import display
+        return display(self, "layout")
+
+    @property
+    def display_amenities(self):
+        from .venue_translation import display
+        return display(self, "amenities")
+
     class Meta:
         ordering = ["-created_at"]
         verbose_name = "Learning space"
@@ -78,9 +117,17 @@ class Space(models.Model):
     # Split amenities on Arabic and English commas
     @property
     def amenity_list(self):
+        return self.split_amenities(self.amenities)
+
+    @property
+    def display_amenity_list(self):
+        return self.split_amenities(self.display_amenities)
+
+    @staticmethod
+    def split_amenities(text):
         return [
             item.strip()
-            for item in self.amenities.replace("،", ",").split(",")
+            for item in text.replace("،", ",").split(",")
             if item.strip()
         ]
 

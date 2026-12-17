@@ -21,14 +21,17 @@ class SpaceAdmin(admin.ModelAdmin):
     list_filter = ("pending_approval", "is_published", "category", "city")
     readonly_fields = ("pending_approval",)
     actions = ("approve_spaces",)
-    search_fields = ("name", "city", "district", "owner__username")
+    search_fields = ("name", "name_translation", "city", "district", "owner__username")
     inlines = [SpacePhotoInline]
 
     @admin.action(permissions=["change"], description="Approve and publish selected spaces")
     def approve_spaces(self, request, queryset):
-        count = queryset.filter(pending_approval=True).update(
-            pending_approval=False, is_published=True
-        )
+        count = 0
+        for space in queryset.filter(pending_approval=True):
+            space.pending_approval = False
+            space.is_published = True
+            space.save(update_fields=["pending_approval", "is_published"])
+            count += 1
         self.message_user(request, f"Spaces approved and published: {count}")
 
     def save_model(self, request, obj, form, change):

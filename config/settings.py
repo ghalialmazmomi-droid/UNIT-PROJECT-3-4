@@ -108,3 +108,7 @@ LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "spaces:home"
 LOGOUT_REDIRECT_URL = "spaces:home"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Keep credentials out of the repository, including any tracked .env file.
+SPACE_TRANSLATOR_URL = os.getenv("SPACE_TRANSLATOR_URL", "").strip()
+SPACE_TRANSLATOR_SECRET = os.getenv("SPACE_TRANSLATOR_SECRET", "").strip()

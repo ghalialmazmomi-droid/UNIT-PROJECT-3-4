@@ -124,6 +124,10 @@ def space_list(request):
         spaces = spaces.filter(
             Q(name__icontains=query)
             | Q(description__icontains=query)
+            | Q(name_translation__icontains=query)
+            | Q(description_translation__icontains=query)
+            | Q(layout_translation__icontains=query)
+            | Q(amenities_translation__icontains=query)
             | Q(city__icontains=query)
             | Q(district__icontains=query)
             | Q(amenities__icontains=query)
