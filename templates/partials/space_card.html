@@ -45,7 +45,7 @@
             </span>
             <span>
                 <i class="bi bi-people"></i>
-                {{ space.capacity }}
+                {{ space.capacity|default_if_none:"—" }}
             </span>
         </div>
         <h3>

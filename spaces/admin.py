@@ -17,10 +17,24 @@ class SpacePhotoInline(admin.TabularInline):
 # Venue admin
 @admin.register(Space)
 class SpaceAdmin(admin.ModelAdmin):
-    list_display = ("name", "category", "city", "capacity", "owner", "is_published")
-    list_filter = ("category", "city", "is_published")
+    list_display = ("name", "category", "city", "capacity", "owner", "pending_approval", "is_published")
+    list_filter = ("pending_approval", "is_published", "category", "city")
+    readonly_fields = ("pending_approval",)
+    actions = ("approve_spaces",)
     search_fields = ("name", "city", "district", "owner__username")
     inlines = [SpacePhotoInline]
+
+    @admin.action(permissions=["change"], description="Approve and publish selected spaces")
+    def approve_spaces(self, request, queryset):
+        count = queryset.filter(pending_approval=True).update(
+            pending_approval=False, is_published=True
+        )
+        self.message_user(request, f"Spaces approved and published: {count}")
+
+    def save_model(self, request, obj, form, change):
+        if obj.is_published:
+            obj.pending_approval = False
+        super().save_model(request, obj, form, change)
 
 
 # Booking admin

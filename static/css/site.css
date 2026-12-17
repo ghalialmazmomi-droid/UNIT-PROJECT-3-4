@@ -4712,3 +4712,16 @@ html[dir="rtl"] .gallery-edit-card .form-check {
         width: 100%;
     }
 }
+
+/* Keep amenity choices in two readable columns in either language. */
+.space-amenities #id_amenities {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .65rem 1rem;
+}
+
+.space-amenities label {
+    display: flex;
+    align-items: baseline;
+    gap: .45rem;
+}

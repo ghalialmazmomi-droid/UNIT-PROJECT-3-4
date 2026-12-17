@@ -25,13 +25,45 @@
                 </div>
             </div>
 
-            <form method="post"
+            {% if not space %}
+                <div class="alert alert-info" role="status">
+                    The administration will review your space before publishing it.
+                </div>
+            {% endif %}
+
+            <form id="space-editor" method="post" action="{{ request.path }}"
                   enctype="multipart/form-data"
                   novalidate
                   class="space-editor-form">
                 {% csrf_token %}
-                {% include "spaces/_form_fields.html" %}
-                {% include "spaces/_space_photo_formset.html" %}
+                {% if save_attempted %}
+                {% if form.errors or photo_formset.total_error_count %}
+                    <div class="alert alert-danger border-warning" role="alert">
+                        <strong>The space was not saved. Review the fields below.</strong>
+                        <ul class="mb-0">
+                            {% for field in form %}
+                                {% for error in field.errors %}
+                                    <li><strong>{{ field.label }}</strong> — {{ error }}</li>
+                                {% endfor %}
+                            {% endfor %}
+                            {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                            {% for error in photo_formset.non_form_errors %}<li>{{ error }}</li>{% endfor %}
+                            {% for photo_form in photo_formset %}
+                                {% for error in photo_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                                {% for field in photo_form.visible_fields %}
+                                    {% for error in field.errors %}
+                                        <li><strong>{{ field.label }}</strong> — {{ error }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+                {% endif %}
+                {% for hidden in photo_formset.management_form.hidden_fields %}
+                    {{ hidden }}
+                {% endfor %}
+                {% include "spaces/_form_fields.html" with show_space_gallery=True %}
 
                 {# Save changes or cancel editing #}
                 <div class="form-actions">
