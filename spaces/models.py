@@ -156,6 +156,11 @@ class Booking(models.Model):
         return self.space.price_per_hour * Decimal(str(self.duration_hours))
 
 
+class BookingCheckIn(models.Model):
+    booking = models.OneToOneField(Booking, on_delete=models.CASCADE, related_name="check_in")
+    entered_at = models.DateTimeField()
+
+
 # Payment amount, gateway reference, and refunds
 class Payment(models.Model):
     class Status(models.TextChoices):

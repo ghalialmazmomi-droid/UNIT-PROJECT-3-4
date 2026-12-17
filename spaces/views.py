@@ -1,5 +1,5 @@
 import calendar
-from datetime import date, time as datetime_time, timedelta
+from datetime import date, datetime, time as datetime_time, timedelta
 from decimal import Decimal, InvalidOperation
 import base64
 import json
@@ -13,7 +13,7 @@ from django.contrib.auth.decorators import login_required
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Q, Sum
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -22,7 +22,7 @@ from django.utils.dateparse import parse_date, parse_time
 from django.views.decorators.http import require_POST
 
 from .forms import BookingForm, SpaceForm, SpacePhotoFormSet
-from .models import Booking, Payment, PaymentAttempt, RefundRequest, Space
+from .models import Booking, BookingCheckIn, Payment, PaymentAttempt, RefundRequest, Space
 
 logger = logging.getLogger(__name__)
 
@@ -393,6 +393,69 @@ def booking_create(request, pk):
         request, "Complete the payment to send your request for the host's approval."
     )
     return redirect("spaces:payment_checkout", booking_id=booking.pk)
+
+
+def booking_window(booking):
+    return tuple(
+        timezone.make_aware(datetime.combine(booking.date, t))
+        for t in (booking.start_time, booking.end_time)
+    )
+
+
+def confirmed(booking):
+    return (booking.status == Booking.Status.APPROVED
+            and hasattr(booking, "payment")
+            and booking.payment.status == Payment.Status.PAID)
+
+
+def organizer_booking(user, pk):
+    return get_object_or_404(
+        Booking.objects.select_related("space", "payment", "check_in"),
+        pk=pk, organizer=user,
+    )
+
+
+def clock_data(booking):
+    start, end = booking_window(booking)
+    entry = getattr(booking, "check_in", None)
+    return {
+        "start": start, "end": end, "now": timezone.now(),
+        "entered": entry.entered_at if entry else None,
+        "active": confirmed(booking),
+    }
+
+
+@login_required
+def booking_detail(request, pk):
+    booking = organizer_booking(request.user, pk)
+    return render(request, "spaces/detail.html", {
+        "reservation": booking, "space": booking.space,
+        "photos": booking.space.photos.all(), "clock": clock_data(booking),
+    })
+
+
+@login_required
+def booking_clock(request, pk):
+    response = JsonResponse(clock_data(organizer_booking(request.user, pk)))
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def booking_check_in(request, pk):
+    booking = get_object_or_404(
+        Booking.objects.select_for_update().select_related("space"),
+        pk=pk, space__owner=request.user,
+    )
+    start, end = booking_window(booking)
+    now = timezone.now()
+    if not confirmed(booking) or not start <= now < end:
+        messages.error(request, "Check-in requires a paid, approved booking during its scheduled time.")
+    else:
+        BookingCheckIn.objects.get_or_create(booking=booking, defaults={"entered_at": now})
+    return redirect("spaces:owner_bookings")
 
 
 # Attach payment records to organizer bookings
@@ -926,18 +989,17 @@ def space_delete(request, pk):
 def owner_bookings(request):
     bookings = (
         Booking.objects.filter(space__owner=request.user)
-        .select_related("space", "organizer")
+        .select_related("space", "organizer", "check_in", "payment")
         .order_by("date", "start_time")
     )
     status = request.GET.get("status", "")
     if status in dict(Booking.Status.choices):
         bookings = bookings.filter(status=status)
-    payments = {
-        payment.booking_id: payment
-        for payment in Payment.objects.filter(booking__in=bookings)
-    }
+    now = timezone.now()
     for booking in bookings:
-        booking.payment_record = payments.get(booking.pk)
+        booking.payment_record = getattr(booking, "payment", None)
+        start, end = booking_window(booking)
+        booking.can_check_in = confirmed(booking) and start <= now < end
     return render(
         request,
         "spaces/owner_bookings.html",

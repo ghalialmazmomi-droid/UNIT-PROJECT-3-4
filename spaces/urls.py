@@ -15,6 +15,9 @@ urlpatterns = [
     path("spaces/<int:pk>/book/", views.booking_create, name="book"),
     # Organizer bookings and payments
     path("my-bookings/", views.my_bookings, name="my_bookings"),
+    path("bookings/<int:pk>/", views.booking_detail, name="booking_detail"),
+    path("bookings/<int:pk>/clock/", views.booking_clock, name="booking_clock"),
+    path("owner/bookings/<int:pk>/check-in/", views.booking_check_in, name="booking_check_in"),
     path("my-payments/", views.my_payments, name="my_payments"),
     path("owner/payments/", views.owner_payments, name="owner_payments"),
     # Checkout, callbacks, and refund requests

@@ -377,14 +377,63 @@ class IntegrationTests(TestCase):
             self.client.force_login(User.objects.get(username="demo_trainer"))
             self.client.post("/language/", {"language": language, "next": "/"})
             booking = Booking.objects.get(status="pending")
+            self.assertRedirects(
+                self.client.get(self.space.get_absolute_url() + "book/"),
+                self.space.get_absolute_url(),
+            )
             check(
                 [
                     "/my-bookings/",
                     "/my-payments/",
-                    self.space.get_absolute_url() + "book/",
                     f"/bookings/{booking.pk}/checkout/",
                 ]
             )
+
+    def test_booking_clock_and_host_check_in(self):
+        from .models import BookingCheckIn, Payment
+        from .views import booking_window
+
+        booking = Booking.objects.get(status="approved")
+        payment = Payment.objects.create(booking=booking, amount=1080, status="paid")
+        start, end = booking_window(booking)
+        detail = reverse("spaces:booking_detail", args=[booking.pk])
+        clock = reverse("spaces:booking_clock", args=[booking.pk])
+        confirm = reverse("spaces:booking_check_in", args=[booking.pk])
+        self.client.force_login(booking.organizer)
+        self.assertContains(self.client.get("/my-bookings/"), f'href="{detail}"', count=2)
+        for language, label in (("ar", "تفاصيل الحجز"), ("en", "Booking details")):
+            self.client.post("/language/", {"language": language, "next": "/"})
+            response = self.client.get(detail)
+            self.assertContains(response, label)
+            self.assertContains(response, "clock-data")
+            self.assertNotContains(response, "data-booking-hours")
+        self.assertContains(self.client.get(booking.space.get_absolute_url()), "data-booking-hours")
+        self.assertIsNone(self.client.get(clock).json()["entered"])
+        self.assertEqual(self.client.post(confirm).status_code, 404)
+        self.client.force_login(booking.space.owner)
+        self.assertEqual(self.client.get(detail).status_code, 404)
+        self.assertEqual(self.client.get(clock).status_code, 404)
+        self.assertEqual(self.client.get(confirm).status_code, 405)
+        with patch("spaces.views.timezone.now") as now:
+            for now.return_value in (start - timedelta(seconds=1), end):
+                self.client.post(confirm)
+                self.assertFalse(BookingCheckIn.objects.exists())
+            arrived = start + timedelta(minutes=5)
+            now.return_value = arrived
+            payment.status = "unpaid"
+            payment.save()
+            self.client.post(confirm)
+            self.assertFalse(BookingCheckIn.objects.exists())
+            payment.status = "paid"
+            payment.save()
+            self.assertContains(self.client.get("/owner/bookings/"), confirm)
+            self.client.post(confirm)
+            now.return_value = arrived + timedelta(minutes=2)
+            self.client.post(confirm)
+            self.assertEqual(BookingCheckIn.objects.get().entered_at, arrived)
+        self.client.force_login(booking.organizer)
+        self.assertTrue(self.client.get(clock).json()["entered"])
+        self.assertContains(self.client.get(detail), arrived.strftime("%H:%M:%S"))
 
     def test_upload_and_display(self):
         from tempfile import TemporaryDirectory
