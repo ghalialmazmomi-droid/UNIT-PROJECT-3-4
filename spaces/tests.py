@@ -297,11 +297,10 @@ class SpaceTransactionTests(TestCase):
             "name": "قاعة مؤقتة",
             "category": Space.Category.TRAINING,
             "description": "مكان تجريبي",
-            "city": "الرياض",
+            "city": "Riyadh",
             "district": "",
             "address": "شارع الاختبار",
             "capacity": "10",
-            "amenities": "",
             "price_per_hour": "100.00",
             "photos-TOTAL_FORMS": "0",
             "photos-INITIAL_FORMS": "0",
@@ -451,9 +450,9 @@ class IntegrationTests(TestCase):
                     "name": "Upload test",
                     "description": "Class",
                     "category": "lab",
-                    "city": "City",
+                    "city": "Medina",
                     "address": "Street",
-                    "capacity": 5,
+                    "capacity": 10,
                     "price_per_hour": 50,
                     "is_published": "on",
                     "cover_image": SimpleUploadedFile(
@@ -469,6 +468,11 @@ class IntegrationTests(TestCase):
             )
             self.assertEqual(response.status_code, 302)
             space = Space.objects.get(name="Upload test")
+            self.assertTrue(space.pending_approval)
+            self.assertFalse(space.is_published)
+            space.pending_approval = False
+            space.is_published = True
+            space.save()
             detail = self.client.get(space.get_absolute_url())
             self.assertContains(detail, space.cover_image.url)
             self.assertContains(detail, space.photos.get().image.url)
