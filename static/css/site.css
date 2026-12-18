@@ -3914,13 +3914,6 @@ html[dir="rtl"] input[type="time"] {
     unicode-bidi: isolate
 }
 
-.site-header .brand-tagline {
-    color: var(--muted);
-    font-size: .66rem;
-    font-weight: 550;
-    letter-spacing: 0
-}
-
 .site-header .primary-nav {
     flex: 1 1 auto;
     min-width: 0;
@@ -4006,10 +3999,6 @@ html[data-bs-theme="dark"] .site-header .brand-name {
     .site-header .nav-container {
         gap: 10px;
         min-height: 70px
-    }
-
-    .site-header .brand-tagline {
-        display: none
     }
 
     .site-header .brand-name {

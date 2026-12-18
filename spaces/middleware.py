@@ -558,7 +558,6 @@ UI_AR = {
     "Switch theme": "تغيير المظهر",
     "Refund requests": "طلبات الاسترداد",
     "Home": "الرئيسية",
-    "Learning spaces, made simple": "مساحات تعليمية، ببساطة",
     "Quick links": "روابط سريعة",
     "Made for learning experiences": "صُمم لتجارب تعليمية أفضل",
     "Find the right space for your next class, course or workshop.": "اعثر على المكان المناسب لحصتك أو دورتك أو ورشتك القادمة.",
