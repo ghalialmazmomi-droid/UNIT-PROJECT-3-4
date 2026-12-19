@@ -1,0 +1,104 @@
+{% extends "spaces/base.html" %}
+{# Organizer bookings and available actions #}
+{% block title %}
+    My bookings | EduSpace
+{% endblock %}
+{% block content %}
+    <header class="page-heading">
+        <div>
+            <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">Your learning plans</span>
+            <h1>My bookings</h1>
+            <p>Check every request and see what needs your attention.</p>
+        </div>
+    </header>
+    {% if bookings %}
+
+        {# List bookings by status #}
+        <div class="booking-list d-grid">
+            {# Show booking details and actions #}
+            {% for booking in bookings %}
+                <article class="booking-row d-flex">
+                    <div class="booking-date d-flex flex-column align-items-center">
+                        <strong>{{ booking.date|date:'d' }}</strong>
+                        <span>{{ booking.date|date:'M' }}</span>
+                    </div>
+                    <div class="booking-info">
+                        <h2>
+                            <a href="{% url 'spaces:booking_detail' booking.pk %}">{{ booking.space.display_name }}</a>
+                        </h2>
+                        <p>{{ booking.space.city }} · {{ booking.get_activity_display }} · {{ booking.start_time|time:'H:i' }}–{{ booking.end_time|time:'H:i' }}</p>
+                        {% if booking.space.maps_link %}
+                            <a class="booking-map-link" href="{{ booking.space.maps_link }}" target="_blank" rel="noopener noreferrer">
+                                <i class="bi bi-geo-alt"></i> Open in Google Maps
+                            </a>
+                        {% else %}
+                            <a class="booking-map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Tuwaiq+Academy+Riyadh" target="_blank" rel="noopener noreferrer">
+                                <i class="bi bi-geo-alt"></i> Open in Google Maps
+                            </a>
+                        {% endif %}
+                        <span class="status-pill status-{{ booking.status }} d-inline-flex align-items-center text-nowrap">{{ booking.get_status_display }}</span>
+                        {% if booking.payment_record %}
+                            <span class="status-pill payment-{{ booking.payment_record.status }} d-inline-flex align-items-center text-nowrap">{{ booking.payment_record.get_status_display }}</span>
+                            {% for refund in booking.payment_record.refund_requests.all %}
+                                {% if refund.status == "approved" %}
+                                    <p class="alert alert-success py-2 mt-2 mb-1" role="status">
+                                        <strong>Refund approved.</strong>
+                                        Moyasar confirmed a refund of {{ refund.amount|floatformat:2 }} {{ booking.payment_record.currency }}.
+                                    </p>
+                                {% endif %}
+                            {% endfor %}
+                            {% if booking.status == "pending" and booking.payment_record.status == "paid" %}
+                                <p class="text-muted">Waiting for the space owner's approval.</p>
+                            {% endif %}
+                            <p>
+                                {{ booking.payment_record.amount|floatformat:2 }} SAR ·
+                                <a href="{% url 'payments:payment_detail' booking.payment_record.pk %}">Payment details</a>
+                            </p>
+                        {% elif booking.status == "approved" %}
+                            <p>Payment is being prepared.</p>
+                        {% endif %}
+                        {% if booking.rejection_reason %}
+                            <p class="rejection-reason">
+                                <i class="bi bi-info-circle"></i>
+                                {{ booking.rejection_reason }}
+                            </p>
+                        {% endif %}
+                    </div>
+                    <div class="booking-actions d-flex flex-wrap">
+                        {% if booking.payment_record and booking.payment_record.status == "unpaid" %}
+                            {# Offer checkout for pending or approved requests #}
+                            {% if booking.status == "pending" or booking.status == "approved" %}
+                                <a class="btn btn-sm btn-primary"
+                                       href="{% url 'payments:payment_checkout' booking.pk %}">Pay {{ booking.payment_record.amount|floatformat:0 }} SAR
+                                </a>
+                            {% endif %}
+                        {% endif %}
+                        {# Show cancellation based on booking and payment status #}
+                        {% if booking.status == "pending" or booking.status == "approved" and not booking.payment_record or booking.status == "approved" and booking.payment_record.status == "unpaid" or booking.status == "approved" and booking.payment_record.status == "refunded" %}
+                            <form method="post"
+                                  action="{% url 'spaces:booking_cancel' booking.pk %}"
+                                  data-confirm="Cancel this booking request?">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-outline-danger"
+                                            type="submit">Cancel booking
+                                        </button>
+                            </form>
+                        {% endif %}
+                        <a class="btn btn-sm btn-outline-primary"
+                               href="{% url 'spaces:booking_detail' booking.pk %}">Booking details
+                        </a>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+
+        {# Show a message when there are no bookings #}
+        <div class="empty-state text-center">
+            <i class="bi bi-calendar2-week"></i>
+            <h3>No bookings yet</h3>
+            <p>Explore learning spaces and find a place for your next activity.</p>
+            <a class="btn btn-primary" href="{% url 'spaces:list' %}">Browse spaces</a>
+        </div>
+    {% endif %}
+{% endblock %}

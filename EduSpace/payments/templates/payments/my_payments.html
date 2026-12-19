@@ -1,0 +1,69 @@
+{% extends "spaces/base.html" %}
+{# Organizer payment history #}
+{% block title %}
+    Payments | EduSpace
+{% endblock %}
+{% block content %}
+    <header class="page-heading">
+        <div>
+            <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">Billing center</span>
+            <h1>My payments</h1>
+            <p>Review payment status, receipts and refund requests.</p>
+        </div>
+    </header>
+    {% if payments %}
+        <div class="data-table-wrap table-responsive overflow-hidden">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Space</th>
+                        <th>Booking date</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Reference</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {# Show amount, status, and details link #}
+                    {% for payment in payments %}
+                        <tr>
+                            <td>
+                                <a class="table-link"
+                                       href="{% url 'spaces:detail' payment.booking.space.pk %}">{{ payment.booking.space.display_name }}
+                                </a>
+                            </td>
+                            <td>{{ payment.booking.date|date:'M j, Y' }}</td>
+                            <td>{{ payment.amount|floatformat:2 }} {{ payment.currency }}</td>
+                            <td>
+                                <span class="status-pill payment-{{ payment.status }} d-inline-flex align-items-center text-nowrap">{{ payment.get_status_display }}</span>
+                            </td>
+                            <td>{{ payment.transaction_reference|default:'—' }}</td>
+                            <td>
+                                <a class="btn btn-sm btn-outline-primary"
+                                       href="{% url 'payments:payment_detail' payment.pk %}">Details / receipt
+                                </a>
+                                {% if payment.status == "unpaid" and payment.booking.status == "approved" %}
+                                    <a class="btn btn-sm btn-primary ms-1"
+                                           href="{% url 'payments:payment_checkout' payment.booking_id %}">Pay
+                                    </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+
+        {# Show a message when there are no payments #}
+        <div class="empty-state text-center">
+            <i class="bi bi-receipt"></i>
+            <h3>No payments yet</h3>
+            <p>After a host approves a booking, its payment record will appear here.</p>
+            <a class="btn btn-outline-primary"
+                   href="{% url 'spaces:my_bookings' %}">View my bookings
+            </a>
+        </div>
+    {% endif %}
+{% endblock %}

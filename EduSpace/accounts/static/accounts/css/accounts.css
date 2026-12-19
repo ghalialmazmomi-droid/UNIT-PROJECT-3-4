@@ -1,0 +1,4 @@
+/* Login and signup */
+.auth-page { max-width: 530px; margin-top: 45px; }
+.auth-switch { color: var(--muted); margin: 19px 0 0; font-size: .88rem; }
+.auth-switch a { font-weight: 750; }

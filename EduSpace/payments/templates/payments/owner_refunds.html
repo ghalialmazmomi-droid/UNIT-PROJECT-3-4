@@ -1,0 +1,80 @@
+{% extends "spaces/base.html" %}
+{# Review refund requests #}
+{% block title %}
+    Refund requests | EduSpace
+{% endblock %}
+{% block content %}
+    <header class="page-heading">
+        <div>
+            <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">Host billing</span>
+            <h1>Refund requests</h1>
+            <p>Review refund requests for bookings at your spaces.</p>
+        </div>
+    </header>
+    {% if refunds %}
+        <div class="row g-3">
+            {# Display refund requests linked to payments #}
+            {% for refund in refunds %}
+                <div class="col-12 col-lg-6">
+                    <article class="request-card refund-card h-100">
+                        <div class="d-flex justify-content-between gap-2">
+                            <h2>{{ refund.payment.booking.space.display_name }}</h2>
+                            <span class="status-pill status-{{ refund.status }} d-inline-flex align-items-center text-nowrap">{{ refund.get_status_display }}</span>
+                        </div>
+                        <p>
+                            <i class="bi bi-person"></i>
+                            {{ refund.requested_by.get_full_name|default:refund.requested_by.username }}
+                        </p>
+                        <p>
+                            <i class="bi bi-cash-coin"></i>
+                            Requested:
+                            <strong>{{ refund.amount|floatformat:2 }} {{ refund.payment.currency }}</strong>
+                            · Remaining: {{ refund.payment.remaining_refundable|floatformat:2 }} {{ refund.payment.currency }}
+                        </p>
+                        <p>
+                            <i class="bi bi-receipt"></i>
+                            {{ refund.payment.transaction_reference }}
+                        </p>
+                        <p class="request-note">{{ refund.reason }}</p>
+                        {% if refund.status == "pending" %}
+                            <form method="post"
+                                  action="{% url 'payments:refund_decision' refund.pk %}">
+                                {% csrf_token %}
+                                <label class="form-label"
+                                           for="note-{{ refund.pk }}">Host note (optional)
+                                    </label>
+                                <input id="note-{{ refund.pk }}"
+                                       class="form-control mb-2"
+                                       name="note"
+                                       maxlength="500">
+                                <div class="request-actions d-flex flex-wrap">
+                                    <button class="btn btn-sm btn-primary"
+                                            name="action"
+                                                value="approve">Approve refund
+                                            </button>
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            name="action"
+                                                value="decline">Decline
+                                            </button>
+                                </div>
+                            </form>
+                        {% elif refund.host_note %}
+                            <p>
+                                <strong>Host note:</strong>
+                                {{ refund.host_note }}
+                            </p>
+                        {% endif %}
+                    </article>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+
+        {# Show a message when there are no refund requests #}
+        <div class="empty-state text-center">
+            <i class="bi bi-arrow-counterclockwise"></i>
+            <h3>No refund requests</h3>
+            <p>When a customer asks for a refund, it will appear here for your review.</p>
+        </div>
+    {% endif %}
+{% endblock %}
