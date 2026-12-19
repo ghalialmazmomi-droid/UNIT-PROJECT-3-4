@@ -34,6 +34,8 @@ def signup(request):
 # Authenticate and validate the return URL
 def login_view(request):
     if request.user.is_authenticated:
+        if request.user.is_staff and request.user.has_perm("spaces.change_space"):
+            return redirect("spaces:space_reviews")
         return redirect("spaces:home")
 
     error = ""
@@ -50,6 +52,8 @@ def login_view(request):
                 require_https=request.is_secure(),
             ):
                 return redirect(next_url)
+            if user.is_staff and user.has_perm("spaces.change_space"):
+                return redirect("spaces:space_reviews")
             return redirect("spaces:home")
         error = "اسم المستخدم أو كلمة المرور غير صحيحة."
 

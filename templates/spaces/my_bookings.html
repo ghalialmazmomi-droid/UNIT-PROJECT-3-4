@@ -27,9 +27,26 @@
                             <a href="{% url 'spaces:booking_detail' booking.pk %}">{{ booking.space.display_name }}</a>
                         </h2>
                         <p>{{ booking.space.city }} · {{ booking.get_activity_display }} · {{ booking.start_time|time:'H:i' }}–{{ booking.end_time|time:'H:i' }}</p>
+                        {% if booking.space.maps_link %}
+                            <a class="booking-map-link" href="{{ booking.space.maps_link }}" target="_blank" rel="noopener noreferrer">
+                                <i class="bi bi-geo-alt"></i> Open in Google Maps
+                            </a>
+                        {% else %}
+                            <a class="booking-map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Tuwaiq+Academy+Riyadh" target="_blank" rel="noopener noreferrer">
+                                <i class="bi bi-geo-alt"></i> Open in Google Maps
+                            </a>
+                        {% endif %}
                         <span class="status-pill status-{{ booking.status }} d-inline-flex align-items-center text-nowrap">{{ booking.get_status_display }}</span>
                         {% if booking.payment_record %}
                             <span class="status-pill payment-{{ booking.payment_record.status }} d-inline-flex align-items-center text-nowrap">{{ booking.payment_record.get_status_display }}</span>
+                            {% for refund in booking.payment_record.refund_requests.all %}
+                                {% if refund.status == "approved" %}
+                                    <p class="alert alert-success py-2 mt-2 mb-1" role="status">
+                                        <strong>Refund approved.</strong>
+                                        Moyasar confirmed a refund of {{ refund.amount|floatformat:2 }} {{ booking.payment_record.currency }}.
+                                    </p>
+                                {% endif %}
+                            {% endfor %}
                             {% if booking.status == "pending" and booking.payment_record.status == "paid" %}
                                 <p class="text-muted">Waiting for the space owner's approval.</p>
                             {% endif %}

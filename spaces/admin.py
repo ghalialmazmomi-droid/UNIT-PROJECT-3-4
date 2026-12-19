@@ -24,6 +24,10 @@ class SpaceAdmin(admin.ModelAdmin):
     search_fields = ("name", "name_translation", "city", "district", "owner__username")
     inlines = [SpacePhotoInline]
 
+    def has_add_permission(self, request):
+        # Spaces are submitted by hosts; staff can review and edit existing ones.
+        return False
+
     @admin.action(permissions=["change"], description="Approve and publish selected spaces")
     def approve_spaces(self, request, queryset):
         count = 0

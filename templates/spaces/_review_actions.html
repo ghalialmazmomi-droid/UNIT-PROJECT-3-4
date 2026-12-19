@@ -1,7 +1,10 @@
 {% url 'spaces:review_decision' space.pk as decision_url %}
 <div class="d-flex flex-wrap align-items-center gap-2">
+    <a class="btn btn-sm btn-outline-secondary me-auto" href="{% url 'admin:spaces_space_change' space.pk %}">
+        <i class="bi bi-pencil-square"></i> Edit listing
+    </a>
     {% if not reviewing %}
-        <a class="btn btn-sm btn-outline-primary me-auto" href="{% url 'spaces:review_space' space.pk %}">
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'spaces:review_space' space.pk %}">
             <i class="bi bi-eye"></i> View details
         </a>
     {% endif %}

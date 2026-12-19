@@ -11,6 +11,7 @@ from urllib.request import Request as URLRequest, urlopen
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.http import HttpResponseBadRequest, JsonResponse
@@ -858,8 +859,18 @@ def refund_decision(request, refund_id):
                         requested_minor,
                         expected_total_refunded_minor,
                     )
+                except HTTPError as exc:
+                    if exc.code == 403:
+                        messages.error(
+                            request,
+                            "Moyasar rejected the refund (HTTP 403). Confirm that this payment belongs to the configured Moyasar account and that the test or live keys match.",
+                        )
+                    else:
+                        messages.error(
+                            request,
+                            "Moyasar could not confirm the refund. The request remains pending; retry after checking the transaction.",
+                        )
                 except (
-                    HTTPError,
                     URLError,
                     TimeoutError,
                     OSError,
@@ -886,7 +897,8 @@ def refund_decision(request, refund_id):
                     refund.host_note = request.POST.get("note", "").strip()[:500]
                     refund.save(update_fields=["status", "processed_at", "host_note"])
                     messages.success(
-                        request, "Moyasar confirmed the refund to the customer."
+                        request,
+                        "Refund approved. Moyasar confirmed the refund, and the renter can see the update in payment details.",
                     )
         elif request.POST.get("action") == "decline":
             refund.status = RefundRequest.Status.DECLINED
@@ -1020,6 +1032,8 @@ def _space_editor(request, space):
 # Assign the new venue to the current user
 @login_required
 def space_create(request):
+    if request.user.is_staff and request.user.has_perm("spaces.change_space"):
+        raise PermissionDenied
     return _space_editor(request, Space(owner=request.user))
 
 

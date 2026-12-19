@@ -15,6 +15,7 @@ urlpatterns = [
     path("spaces/<int:pk>/book/", views.booking_create, name="book"),
     # Staff review of new listings
     path("management/spaces/", moderation.queue, name="space_reviews"),
+    path("management/bookings/", moderation.booking_overview, name="admin_bookings"),
     path("management/spaces/<int:pk>/", moderation.preview, name="review_space"),
     path("management/spaces/<int:pk>/decision/", moderation.decide, name="review_decision"),
     # Organizer bookings and payments

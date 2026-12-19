@@ -1,0 +1,223 @@
+{% extends "spaces/base.html" %}
+{% block title %}All bookings | EduSpace{% endblock %}
+{% block content %}
+    <header class="page-heading d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div>
+            <span class="eyebrow eyebrow-muted d-inline-flex align-items-center gap-2">
+                <i class="bi bi-shield-check"></i> Admin dashboard
+            </span>
+            <h1>All bookings</h1>
+            <p>Review renters, spaces, schedules, attendance, and payment status across EduSpace.</p>
+        </div>
+        <a class="btn btn-outline-primary" href="{% url 'spaces:space_reviews' %}">
+            <i class="bi bi-buildings"></i> Space approvals
+            <span class="badge rounded-pill text-bg-danger">{{ space_review_count }}</span>
+        </a>
+    </header>
+
+    {# Show the main booking totals at the top of the admin dashboard. #}
+    <section class="row g-3 mb-4" aria-label="Booking summary">
+        <div class="col-6 col-xl-3">
+            <article class="request-card h-100">
+                <span class="text-body-secondary">All bookings</span>
+                <strong class="d-block fs-3">{{ booking_count }}</strong>
+            </article>
+        </div>
+        <div class="col-6 col-xl-3">
+            <article class="request-card h-100">
+                <span class="text-body-secondary">Awaiting owner response</span>
+                <strong class="d-block fs-3">{{ pending_count }}</strong>
+            </article>
+        </div>
+        <div class="col-6 col-xl-3">
+            <article class="request-card h-100">
+                <span class="text-body-secondary">Approved bookings</span>
+                <strong class="d-block fs-3">{{ approved_count }}</strong>
+            </article>
+        </div>
+        <div class="col-6 col-xl-3">
+            <article class="request-card h-100">
+                <span class="text-body-secondary">Paid bookings</span>
+                <strong class="d-block fs-3">{{ paid_count }}</strong>
+            </article>
+        </div>
+    </section>
+
+    {# Platform-wide operational metrics #}
+    <section class="admin-metrics-grid mb-4" aria-label="Platform metrics">
+        <article class="admin-metric-card">
+            <span><i class="bi bi-people"></i> Registered users</span>
+            <strong>{{ user_count }}</strong>
+        </article>
+        <article class="admin-metric-card">
+            <span><i class="bi bi-buildings"></i> All spaces</span>
+            <strong>{{ space_count }}</strong>
+        </article>
+        <article class="admin-metric-card">
+            <span><i class="bi bi-check2-circle"></i> Published spaces</span>
+            <strong>{{ published_space_count }}</strong>
+        </article>
+        <article class="admin-metric-card">
+            <span><i class="bi bi-arrow-counterclockwise"></i> Refunds to review</span>
+            <strong>{{ refund_pending_count }}</strong>
+        </article>
+        <article class="admin-metric-card">
+            <span><i class="bi bi-cash-stack"></i> Net collected</span>
+            <strong>{{ net_revenue|floatformat:2 }} SAR</strong>
+        </article>
+    </section>
+
+    {# Booking volume and status charts #}
+    <section class="admin-charts-grid mb-4" aria-label="Booking charts">
+        <article class="admin-chart-card">
+            <div class="admin-chart-heading">
+                <div>
+                    <span class="eyebrow eyebrow-muted">ACTIVITY</span>
+                    <h2>Bookings over time</h2>
+                    <p>Booking dates for the last six months</p>
+                </div>
+                <span class="admin-chart-icon"><i class="bi bi-graph-up-arrow"></i></span>
+            </div>
+            <div class="admin-chart-scroll">
+                <svg class="admin-line-chart" viewBox="0 0 760 265" role="img" aria-label="Bookings over the last six months">
+                    {# Draw a monthly trend line and labels from server-provided counts. #}
+                    <g class="chart-grid-lines">
+                        <line x1="42" y1="55" x2="730" y2="55"></line>
+                        <line x1="42" y1="95" x2="730" y2="95"></line>
+                        <line x1="42" y1="135" x2="730" y2="135"></line>
+                        <line x1="42" y1="175" x2="730" y2="175"></line>
+                        <line x1="42" y1="205" x2="730" y2="205"></line>
+                    </g>
+                    <path class="chart-line-path" d="{{ monthly_line_path }}"></path>
+                    {% for point in monthly_points %}
+                        <circle class="chart-line-point" cx="{{ point.x }}" cy="{{ point.y }}" r="5">
+                            <title>{{ point.label }}: {{ point.value }}</title>
+                        </circle>
+                        <text class="chart-value-label" x="{{ point.x }}" y="{{ point.y|add:'-13' }}" text-anchor="middle">{{ point.value }}</text>
+                        <text class="chart-axis-label" x="{{ point.x }}" y="240" text-anchor="middle">{{ point.label }}</text>
+                    {% endfor %}
+                </svg>
+            </div>
+        </article>
+
+        <article class="admin-chart-card">
+            <div class="admin-chart-heading">
+                <div>
+                    <span class="eyebrow eyebrow-muted">OVERVIEW</span>
+                    <h2>Bookings by status</h2>
+                    <p>Current platform booking requests</p>
+                </div>
+                <span class="admin-chart-icon admin-chart-icon-alt"><i class="bi bi-bar-chart-fill"></i></span>
+            </div>
+            <div class="admin-chart-scroll">
+                <svg class="admin-column-chart" viewBox="0 0 720 265" role="img" aria-label="Booking counts by status">
+                    {# Draw one column for each booking status. #}
+                    <g class="chart-grid-lines">
+                        <line x1="42" y1="55" x2="690" y2="55"></line>
+                        <line x1="42" y1="95" x2="690" y2="95"></line>
+                        <line x1="42" y1="135" x2="690" y2="135"></line>
+                        <line x1="42" y1="175" x2="690" y2="175"></line>
+                        <line x1="42" y1="205" x2="690" y2="205"></line>
+                    </g>
+                    {% for item in status_chart %}
+                        <rect class="chart-column chart-column-{{ item.index }}" x="{{ item.x }}" y="{{ item.y }}" width="56" height="{{ item.height }}" rx="10">
+                            <title>{{ item.label }}: {{ item.value }}</title>
+                        </rect>
+                        <text class="chart-value-label" x="{{ item.x|add:'28' }}" y="{{ item.y|add:'-10' }}" text-anchor="middle">{{ item.value }}</text>
+                        <text class="chart-axis-label" x="{{ item.x|add:'28' }}" y="236" text-anchor="middle">{{ item.label }}</text>
+                    {% endfor %}
+                </svg>
+            </div>
+        </article>
+    </section>
+
+    <form class="request-card row g-3 align-items-end mb-4" method="get">
+        <div class="col-12 col-lg-6">
+            <label class="form-label" for="booking-search">Search renter or space</label>
+            <input class="form-control"
+                   id="booking-search"
+                   type="search"
+                   name="q"
+                   value="{{ search_query }}"
+                   placeholder="Name, email, username, or space">
+        </div>
+        <div class="col-8 col-lg-4">
+            <label class="form-label" for="booking-status">Booking status</label>
+            <select class="form-select" id="booking-status" name="status">
+                <option value="">All statuses</option>
+                {% for value, label in statuses %}
+                    <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-4 col-lg-2 d-grid">
+            <button class="btn btn-primary" type="submit">Filter</button>
+        </div>
+    </form>
+
+    <div class="table-responsive request-card p-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Renter</th>
+                    <th scope="col">Space</th>
+                    <th scope="col">Booking date and time</th>
+                    <th scope="col">Activity and attendees</th>
+                    <th scope="col">Payment</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for booking in page %}
+                    <tr>
+                        <td>
+                            <strong><bdi translate="no">{{ booking.organizer.get_full_name|default:booking.organizer.username }}</bdi></strong>
+                            <small class="d-block text-body-secondary"><bdi translate="no">{{ booking.organizer.email|default:"—" }}</bdi></small>
+                            <small class="d-block text-body-secondary">@<bdi translate="no">{{ booking.organizer.username }}</bdi></small>
+                        </td>
+                        <td>
+                            <strong>{{ booking.space.display_name }}</strong>
+                            <small class="d-block text-body-secondary">{{ booking.space.city }}{% if booking.space.district %} · {{ booking.space.district }}{% endif %}</small>
+                        </td>
+                        <td>
+                            <time dir="ltr">{{ booking.date|date:"Y/m/d" }}</time>
+                            <bdi class="d-block" dir="ltr">{{ booking.start_time|time:"H:i" }}–{{ booking.end_time|time:"H:i" }}</bdi>
+                        </td>
+                        <td>
+                            <span>{{ booking.get_activity_display }}</span>
+                            <small class="d-block text-body-secondary">{{ booking.attendees }} attendees</small>
+                            {% if booking.notes %}<small class="d-block text-body-secondary">{{ booking.notes }}</small>{% endif %}
+                        </td>
+                        <td>
+                            {% if booking.payment %}
+                                <strong>{{ booking.payment.amount|floatformat:2 }} {{ booking.payment.currency }}</strong>
+                                <small class="d-block text-body-secondary">{{ booking.payment.get_status_display }}</small>
+                            {% else %}
+                                <span class="text-body-secondary">No payment record</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="status-pill status-{{ booking.status }}">{{ booking.get_status_display }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state text-center">
+                                <i class="bi bi-calendar2-x"></i>
+                                <h2 class="h5">No bookings found</h2>
+                                <p>Try changing the search or status filter.</p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page.has_other_pages %}
+        <nav class="d-flex justify-content-center align-items-center gap-3 my-4" aria-label="Booking pages">
+            {% if page.has_previous %}<a class="btn btn-outline-secondary" href="?page={{ page.previous_page_number }}&amp;q={{ search_query|urlencode }}&amp;status={{ selected_status|urlencode }}">Previous page</a>{% endif %}
+            <bdi>{{ page.number }} / {{ page.paginator.num_pages }}</bdi>
+            {% if page.has_next %}<a class="btn btn-outline-secondary" href="?page={{ page.next_page_number }}&amp;q={{ search_query|urlencode }}&amp;status={{ selected_status|urlencode }}">Next page</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}
