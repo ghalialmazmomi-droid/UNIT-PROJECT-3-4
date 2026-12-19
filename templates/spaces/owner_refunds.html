@@ -6,7 +6,7 @@
 {% block content %}
     <header class="page-heading">
         <div>
-            <span class="eyebrow eyebrow-muted">Host billing</span>
+            <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">Host billing</span>
             <h1>Refund requests</h1>
             <p>Review refund requests for bookings at your spaces.</p>
         </div>
@@ -16,10 +16,10 @@
             {# Display refund requests linked to payments #}
             {% for refund in refunds %}
                 <div class="col-12 col-lg-6">
-                    <article class="request-card refund-card">
+                    <article class="request-card refund-card h-100">
                         <div class="d-flex justify-content-between gap-2">
                             <h2>{{ refund.payment.booking.space.display_name }}</h2>
-                            <span class="status-pill status-{{ refund.status }}">{{ refund.get_status_display }}</span>
+                            <span class="status-pill status-{{ refund.status }} d-inline-flex align-items-center text-nowrap">{{ refund.get_status_display }}</span>
                         </div>
                         <p>
                             <i class="bi bi-person"></i>
@@ -47,7 +47,7 @@
                                        class="form-control mb-2"
                                        name="note"
                                        maxlength="500">
-                                <div class="request-actions">
+                                <div class="request-actions d-flex flex-wrap">
                                     <button class="btn btn-sm btn-primary"
                                             name="action"
                                                 value="approve">Approve demo refund
@@ -71,7 +71,7 @@
     {% else %}
 
         {# Show a message when there are no refund requests #}
-        <div class="empty-state">
+        <div class="empty-state text-center">
             <i class="bi bi-arrow-counterclockwise"></i>
             <h3>No refund requests</h3>
             <p>When a customer asks for a refund, it will appear here for your review.</p>

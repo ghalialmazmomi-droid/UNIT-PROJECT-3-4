@@ -6,13 +6,13 @@
 {% block content %}
     <header class="page-heading">
         <div>
-            <span class="eyebrow eyebrow-muted">Billing center</span>
+            <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">Billing center</span>
             <h1>My payments</h1>
             <p>Review payment status, receipts and refund requests.</p>
         </div>
     </header>
     {% if payments %}
-        <div class="data-table-wrap table-responsive">
+        <div class="data-table-wrap table-responsive overflow-hidden">
             <table class="table align-middle">
                 <thead>
                     <tr>
@@ -36,7 +36,7 @@
                             <td>{{ payment.booking.date|date:'M j, Y' }}</td>
                             <td>{{ payment.amount|floatformat:2 }} {{ payment.currency }}</td>
                             <td>
-                                <span class="status-pill payment-{{ payment.status }}">{{ payment.get_status_display }}</span>
+                                <span class="status-pill payment-{{ payment.status }} d-inline-flex align-items-center text-nowrap">{{ payment.get_status_display }}</span>
                             </td>
                             <td>{{ payment.transaction_reference|default:'—' }}</td>
                             <td>
@@ -57,7 +57,7 @@
     {% else %}
 
         {# Show a message when there are no payments #}
-        <div class="empty-state">
+        <div class="empty-state text-center">
             <i class="bi bi-receipt"></i>
             <h3>No payments yet</h3>
             <p>After a host approves a booking, its payment record will appear here.</p>

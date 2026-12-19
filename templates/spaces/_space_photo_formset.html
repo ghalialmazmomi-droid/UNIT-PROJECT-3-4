@@ -1,7 +1,7 @@
 {# Gallery images and display order #}
 <section class="gallery-manager" aria-labelledby="galleryManagerTitle">
-    <div class="gallery-manager-heading">
-        <span class="form-icon">
+    <div class="gallery-manager-heading d-flex align-items-center">
+        <span class="form-icon d-grid">
             <i class="bi bi-images"></i>
         </span>
         <div>
@@ -15,7 +15,7 @@
     {% endif %}
 
     {# URL, upload, and caption fields for each image #}
-    <div class="gallery-manager-grid">
+    <div class="gallery-manager-grid d-grid">
         {% for photo_form in photo_formset %}
             <article class="gallery-edit-card">
                 {{ photo_form.non_field_errors }}
@@ -23,7 +23,7 @@
                     {{ hidden }}
                 {% endfor %}
                 {% if photo_form.instance.display_url %}
-                    <img class="gallery-edit-preview"
+                    <img class="gallery-edit-preview w-100 object-fit-cover"
                          src="{{ photo_form.instance.display_url }}"
                          alt="{{ photo_form.instance.caption|default:'Current gallery photo' }}"
                          loading="lazy">

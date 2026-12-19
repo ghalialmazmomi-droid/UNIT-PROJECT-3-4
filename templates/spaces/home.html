@@ -6,9 +6,9 @@
 {% block content %}
 
     {# Homepage hero and venue statistics #}
-    <section class="hero-section">
+    <section class="hero-section d-grid align-items-center overflow-hidden">
         <div class="hero-copy">
-            <span class="eyebrow">
+            <span class="eyebrow d-inline-flex align-items-center">
                 <span class="eyebrow-dot"></span>
                 A better place to learn together
             </span>
@@ -18,7 +18,7 @@
                 <em>what’s next.</em>
             </h1>
             <p>Find inspiring classrooms, training halls, labs and creative studios for your next course or workshop.</p>
-            <div class="hero-actions">
+            <div class="hero-actions d-flex">
                 <a class="btn btn-primary btn-lg" href="{% url 'spaces:list' %}">Explore spaces
                     <i class="bi bi-arrow-up-right"></i>
                 </a>
@@ -26,7 +26,7 @@
                     <i class="bi bi-arrow-right"></i>
                 </a>
             </div>
-            <div class="hero-proof">
+            <div class="hero-proof d-flex flex-wrap">
                 <span>
                     <i class="bi bi-check-circle-fill"></i>
                     {{ space_count }} spaces to explore
@@ -37,14 +37,14 @@
                 </span>
             </div>
         </div>
-        <div class="hero-visual">
-            <img class="hero-photo"
+        <div class="hero-visual position-relative overflow-hidden">
+            <img class="hero-photo w-100 h-100 object-fit-cover"
                  src="https://images.unsplash.com/photo-1758270704851-adff797a2010?auto=format&fit=crop&w=1400&q=85"
                  alt="Instructor leading a class in a bright lecture room"
                  fetchpriority="high">
-            <div class="hero-photo-shade"></div>
-            <div class="hero-image-caption">
-                <span class="caption-icon">
+            <div class="hero-photo-shade position-absolute"></div>
+            <div class="hero-image-caption position-absolute align-items-center">
+                <span class="caption-icon d-grid">
                     <i class="bi bi-lightbulb"></i>
                 </span>
                 <span>
@@ -52,7 +52,7 @@
                     <small>Find a place to bring yours to life.</small>
                 </span>
             </div>
-            <div class="hero-count">
+            <div class="hero-count position-absolute d-flex align-items-center">
                 <strong>{{ space_count }}</strong>
                 <span>spaces listed</span>
                 <i class="bi bi-arrow-up-right"></i>
@@ -61,9 +61,9 @@
     </section>
 
     {# Quick search by city and category #}
-    <section class="search-panel" aria-label="Search learning spaces">
-        <div class="search-intro">
-            <span class="search-icon">
+    <section class="search-panel position-relative align-items-center" aria-label="Search learning spaces">
+        <div class="search-intro align-items-center">
+            <span class="search-icon d-grid">
                 <i class="bi bi-search"></i>
             </span>
             <div>
@@ -71,10 +71,10 @@
                 <small>Start with a city and space type.</small>
             </div>
         </div>
-        <form method="get" action="{% url 'spaces:list' %}" class="search-form">
+        <form method="get" action="{% url 'spaces:list' %}" class="search-form d-flex">
             <div class="search-field">
                 <label for="homeCity">City</label>
-                <span class="search-control">
+                <span class="search-control d-flex align-items-center">
                     <i class="bi bi-geo-alt"></i>
                     <select id="homeCity" class="form-select" name="city">
                         <option value="">All cities</option>
@@ -94,7 +94,7 @@
                     {% endfor %}
                 </select>
             </div>
-            <button class="btn btn-primary search-submit" type="submit">
+            <button class="btn btn-primary search-submit text-nowrap" type="submit">
                 Search spaces
                 <i class="bi bi-arrow-up-right"></i>
             </button>
@@ -103,22 +103,22 @@
 
     {# Show categories and featured venues #}
     <section class="section-block">
-        <div class="section-heading">
+        <div class="section-heading d-flex justify-content-between">
             <div>
-                <span class="eyebrow eyebrow-muted">Find your kind of space</span>
+                <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">Find your kind of space</span>
                 <h2>Places built for learning</h2>
                 <p>From focused study sessions to hands-on workshops.</p>
             </div>
-            <a href="{% url 'spaces:list' %}" class="text-link">Browse all
+            <a href="{% url 'spaces:list' %}" class="text-link text-nowrap">Browse all
                 <i class="bi bi-arrow-right"></i>
             </a>
         </div>
-        <div class="category-grid">
+        <div class="category-grid d-grid">
             {# Loop through venue categories #}
             {% for value,label in categories %}
-                <a class="category-tile category-{{ value }}"
+                <a class="category-tile category-{{ value }} position-relative d-flex flex-column"
                    href="{% url 'spaces:list' %}?category={{ value }}">
-                    <span class="category-icon">
+                    <span class="category-icon d-grid">
                         <i class="bi {% if value == 'training' %}bi-easel{% elif value == 'classroom' %}bi-mortarboard{% elif value == 'lab' %}bi-cpu{% elif value == 'studio' %}bi-camera{% else %}bi-tools{% endif %}"></i>
                     </span>
                     <span class="category-label">{{ label }}</span>
@@ -135,19 +135,19 @@
                             Make & practice
                         {% endif %}
                     </small>
-                    <i class="bi bi-arrow-up-right tile-arrow"></i>
+                    <i class="bi bi-arrow-up-right tile-arrow position-absolute"></i>
                 </a>
             {% endfor %}
         </div>
     </section>
     <section class="section-block featured-block">
-        <div class="section-heading">
+        <div class="section-heading d-flex justify-content-between">
             <div>
-                <span class="eyebrow eyebrow-muted">A few good places to start</span>
+                <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">A few good places to start</span>
                 <h2>Spaces worth exploring</h2>
                 <p>Real examples across classrooms, labs and creative spaces.</p>
             </div>
-            <a href="{% url 'spaces:list' %}" class="text-link">See every space
+            <a href="{% url 'spaces:list' %}" class="text-link text-nowrap">See every space
                 <i class="bi bi-arrow-right"></i>
             </a>
         </div>
@@ -161,7 +161,7 @@
                 <div class="col-12">
 
                     {# Show a message when no venues are available #}
-                    <div class="empty-state">
+                    <div class="empty-state text-center">
                         <i class="bi bi-building"></i>
                         <h3>Your next learning space starts here</h3>
                         <p>Be the first host to list a space.</p>
@@ -173,12 +173,12 @@
             {% endfor %}
         </div>
     </section>
-    <section class="owner-cta">
-        <div class="owner-cta-mark">
+    <section class="owner-cta d-flex">
+        <div class="owner-cta-mark d-grid">
             <i class="bi bi-buildings"></i>
         </div>
         <div class="owner-cta-copy">
-            <span class="eyebrow">For space owners</span>
+            <span class="eyebrow d-inline-flex align-items-center">For space owners</span>
             <h2>Your space can spark someone’s next idea.</h2>
             <p>Share the details, manage booking requests, and welcome new learning experiences.</p>
         </div>

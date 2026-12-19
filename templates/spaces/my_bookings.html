@@ -6,7 +6,7 @@
 {% block content %}
     <header class="page-heading">
         <div>
-            <span class="eyebrow eyebrow-muted">Your learning plans</span>
+            <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">Your learning plans</span>
             <h1>My bookings</h1>
             <p>Check every request and see what needs your attention.</p>
         </div>
@@ -14,11 +14,11 @@
     {% if bookings %}
 
         {# List bookings by status #}
-        <div class="booking-list">
+        <div class="booking-list d-grid">
             {# Show booking details and actions #}
             {% for booking in bookings %}
-                <article class="booking-row">
-                    <div class="booking-date">
+                <article class="booking-row d-flex">
+                    <div class="booking-date d-flex flex-column align-items-center">
                         <strong>{{ booking.date|date:'d' }}</strong>
                         <span>{{ booking.date|date:'M' }}</span>
                     </div>
@@ -27,9 +27,9 @@
                             <a href="{% url 'spaces:booking_detail' booking.pk %}">{{ booking.space.display_name }}</a>
                         </h2>
                         <p>{{ booking.space.city }} · {{ booking.get_activity_display }} · {{ booking.start_time|time:'H:i' }}–{{ booking.end_time|time:'H:i' }}</p>
-                        <span class="status-pill status-{{ booking.status }}">{{ booking.get_status_display }}</span>
+                        <span class="status-pill status-{{ booking.status }} d-inline-flex align-items-center text-nowrap">{{ booking.get_status_display }}</span>
                         {% if booking.payment_record %}
-                            <span class="status-pill payment-{{ booking.payment_record.status }}">{{ booking.payment_record.get_status_display }}</span>
+                            <span class="status-pill payment-{{ booking.payment_record.status }} d-inline-flex align-items-center text-nowrap">{{ booking.payment_record.get_status_display }}</span>
                             {% if booking.status == "pending" and booking.payment_record.status == "paid" %}
                                 <p class="text-muted">Waiting for the space owner's approval.</p>
                             {% endif %}
@@ -47,7 +47,7 @@
                             </p>
                         {% endif %}
                     </div>
-                    <div class="booking-actions">
+                    <div class="booking-actions d-flex flex-wrap">
                         {% if booking.payment_record and booking.payment_record.status == "unpaid" %}
                             {# Offer checkout for pending or approved requests #}
                             {% if booking.status == "pending" or booking.status == "approved" %}
@@ -77,7 +77,7 @@
     {% else %}
 
         {# Show a message when there are no bookings #}
-        <div class="empty-state">
+        <div class="empty-state text-center">
             <i class="bi bi-calendar2-week"></i>
             <h3>No bookings yet</h3>
             <p>Explore learning spaces and find a place for your next activity.</p>

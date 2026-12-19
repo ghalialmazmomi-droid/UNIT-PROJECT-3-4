@@ -11,11 +11,11 @@
 {% endblock %}
 {% block content %}
     <main class="checkout-page">
-        <a class="checkout-back" href="{{ booking.space.get_absolute_url }}">
+        <a class="checkout-back d-inline-flex align-items-center" href="{{ booking.space.get_absolute_url }}">
             <i class="bi bi-arrow-right"></i>
             Back to space
         </a>
-        <div class="checkout-layout">
+        <div class="checkout-layout d-grid">
             <aside class="checkout-property-card">
                 <div class="checkout-property-image">
                     {% if booking.space.display_url %}
@@ -40,17 +40,17 @@
                     {% endif %}
                 </div>
                 <div class="checkout-property-info">
-                    <span class="eyebrow eyebrow-muted">Booking summary</span>
+                    <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">Booking summary</span>
                     <h2>{{ booking.space.display_name }}</h2>
                     <p class="checkout-location">
                         <i class="bi bi-geo-alt-fill"></i>
                         {{ booking.space.city }}{% if booking.space.district %} · {{ booking.space.district }}{% endif %}
                     </p>
-                    <div class="checkout-property-facts">
+                    <div class="checkout-property-facts d-flex flex-wrap">
                         <span><i class="bi bi-people-fill"></i> {{ booking.attendees }} attendees</span>
                         <span><i class="bi bi-mortarboard-fill"></i> {{ booking.get_activity_display }}</span>
                     </div>
-                    <div class="checkout-dates">
+                    <div class="checkout-dates d-grid">
                         <div>
                             <span>Booking date</span>
                             <strong>{{ booking.date|date:'Y/m/d' }}</strong>
@@ -60,11 +60,11 @@
                             <strong dir="ltr">{{ booking.start_time|time:'H:i' }}–{{ booking.end_time|time:'H:i' }}</strong>
                         </div>
                     </div>
-                    <p class="checkout-rate">
+                    <p class="checkout-rate d-flex justify-content-between align-items-baseline">
                         <strong>{{ booking.space.price_per_hour|floatformat:2 }} SAR</strong>
                         <span>/ hour · {{ booking.duration_hours|floatformat:0 }} hours</span>
                     </p>
-                    <div class="checkout-total">
+                    <div class="checkout-total d-flex align-items-center justify-content-between">
                         <span>Total due now</span>
                         <strong>{{ payment.amount|floatformat:2 }} SAR</strong>
                     </div>
@@ -72,36 +72,36 @@
             </aside>
 
             <section class="checkout-main-card">
-                <div class="checkout-title-row">
-                    <span class="checkout-title-icon"><i class="bi bi-shield-check"></i></span>
+                <div class="checkout-title-row d-flex">
+                    <span class="checkout-title-icon d-grid"><i class="bi bi-shield-check"></i></span>
                     <div>
-                        <span class="eyebrow eyebrow-muted">EduSpace checkout</span>
+                        <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">EduSpace checkout</span>
                         <h1>Review and payment</h1>
                         <p>Check your booking details and complete the payment securely.</p>
                     </div>
                 </div>
 
                 <div class="checkout-lines">
-                    <div class="summary-line">
+                    <div class="summary-line d-flex justify-content-between">
                         <span>Space rental · {{ booking.duration_hours|floatformat:0 }} hours</span>
                         <span>{{ payment.amount|floatformat:2 }} SAR</span>
                     </div>
-                    <div class="summary-line">
+                    <div class="summary-line d-flex justify-content-between">
                         <span>Platform fee</span>
                         <span>0.00 SAR</span>
                     </div>
-                    <div class="summary-line summary-total">
+                    <div class="summary-line summary-total d-flex justify-content-between">
                         <strong>Total</strong>
                         <strong>{{ payment.amount|floatformat:2 }} SAR</strong>
                     </div>
                 </div>
 
                 <section class="checkout-payment-section" aria-labelledby="paymentHeading">
-                    <div class="checkout-payment-heading">
+                    <div class="checkout-payment-heading d-flex justify-content-between flex-wrap">
                         <h2 id="paymentHeading">Payment method</h2>
                         <span><i class="bi bi-lock-fill"></i> Secure payment</span>
                     </div>
-                    <div class="demo-alert">
+                    <div class="demo-alert d-flex">
                         <i class="bi bi-info-circle-fill"></i>
                         <div>
                             <strong>Test mode</strong>
@@ -176,7 +176,7 @@
                     {% endif %}
                 </section>
 
-                <div class="checkout-approval-note">
+                <div class="checkout-approval-note d-flex">
                     <i class="bi bi-patch-check-fill"></i>
                     <p>After payment, the host reviews your request. Your booking is confirmed when the host approves it.</p>
                 </div>

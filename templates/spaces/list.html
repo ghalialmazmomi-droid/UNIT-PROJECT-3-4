@@ -6,7 +6,7 @@
 {% block content %}
     <header class="page-heading">
         <div>
-            <span class="eyebrow eyebrow-muted">Find a place to bring people together</span>
+            <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">Find a place to bring people together</span>
             <h1>Explore learning spaces</h1>
             <p>Compare the room, equipment and location before you book.</p>
         </div>
@@ -20,7 +20,7 @@
 
             {# Submit filters as URL query parameters #}
             <form class="filter-panel" method="get" data-search-hours>
-                <div class="filter-title">
+                <div class="filter-title d-flex justify-content-between align-items-center">
                     <h2>Filters</h2>
                     <a href="{% url 'spaces:list' %}">Clear</a>
                 </div>
@@ -62,9 +62,9 @@
                 <fieldset class="equipment-filter mb-3">
                     <legend class="form-label">Equipment</legend>
                     {% if equipment %}
-                        <div class="equipment-options">
+                        <div class="equipment-options d-grid">
                             {% for item in equipment %}
-                                <label class="equipment-option">
+                                <label class="equipment-option d-flex">
                                     <input type="checkbox"
                                            name="amenities"
                                            value="{{ item }}"
@@ -78,8 +78,8 @@
                     {% endif %}
                 </fieldset>
                 <section class="availability-filter" aria-labelledby="availabilityTitle">
-                    <div class="availability-heading">
-                        <span class="availability-icon"><i class="bi bi-calendar2-week"></i></span>
+                    <div class="availability-heading d-flex align-items-center">
+                        <span class="availability-icon d-grid"><i class="bi bi-calendar2-week"></i></span>
                         <div>
                             <h3 id="availabilityTitle">Check availability</h3>
                             <p>Choose a date and time</p>
@@ -105,7 +105,7 @@
                         </div>
                         <p class="muted mt-2" data-day></p>
                         <strong aria-live="polite" data-summary></strong>
-                        <div class="search-hour-grid"></div>
+                        <div class="search-hour-grid d-grid"></div>
                         <div class="d-flex justify-content-between">
                             <button type="button" class="btn btn-link" data-clear>Clear</button>
                             <button type="button" class="btn btn-primary" data-apply disabled>Apply time</button>
@@ -124,7 +124,7 @@
             </form>
         </aside>
         <section class="col-12 col-lg-9">
-            <div class="results-heading">
+            <div class="results-heading d-flex justify-content-between align-items-center">
                 <span>Spaces for your next learning experience</span>
                 <span class="result-count">
                     <i class="bi bi-grid"></i>
@@ -141,7 +141,7 @@
                     <div class="col-12">
 
                         {# Show a message when no venues match #}
-                        <div class="empty-state">
+                        <div class="empty-state text-center">
                             <i class="bi bi-search"></i>
                             <h3>No matching spaces yet</h3>
                             <p>Try another city or remove a filter to broaden your search.</p>

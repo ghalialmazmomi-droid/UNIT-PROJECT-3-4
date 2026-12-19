@@ -1,7 +1,7 @@
 {# Footer links and copyright #}
 <footer class="site-footer" aria-label="Site footer">
     <div class="container footer-container">
-        <div class="footer-main">
+        <div class="footer-main d-grid">
             <section class="footer-brand-block">
                 <a class="brand footer-brand" href="{% url 'spaces:home' %}">
                     <span class="brand-mark">
@@ -36,14 +36,14 @@
                     </a>
                 {% endif %}
             </nav>
-            <div class="footer-note">
-                <span class="footer-note-icon">
+            <div class="footer-note d-flex align-items-center">
+                <span class="footer-note-icon d-grid">
                     <i class="bi bi-mortarboard"></i>
                 </span>
                 <p>Find the right space for your next class, course or workshop.</p>
             </div>
         </div>
-        <div class="footer-bottom">
+        <div class="footer-bottom d-flex justify-content-between">
             <span>©
                 {% now "Y" %}
                 <span translate="no">EduSpace</span>

@@ -1,6 +1,6 @@
 {# Shared venue card for the homepage and search results #}
-<article class="space-card h-100">
-    <a class="space-card-image"
+<article class="space-card h-100 overflow-hidden">
+    <a class="space-card-image d-block position-relative overflow-hidden"
        href="{% url 'spaces:detail' space.pk %}"
        aria-label="View {{ space.display_name }}">
         {# Use the venue image or fall back to a category image #}
@@ -29,13 +29,13 @@
                  alt="Photograph of a training hall"
                  loading="lazy">
         {% endif %}
-        <span class="category-badge">{{ space.get_category_display }}</span>
-        <span class="image-open">
+        <span class="category-badge position-absolute">{{ space.get_category_display }}</span>
+        <span class="image-open position-absolute d-grid">
             <i class="bi bi-arrow-up-right"></i>
         </span>
     </a>
     <div class="space-card-body">
-        <div class="card-meta">
+        <div class="card-meta d-flex justify-content-between">
             <span>
                 <i class="bi bi-geo-alt"></i>
                 {{ space.city }}
@@ -52,7 +52,7 @@
             <a href="{% url 'spaces:detail' space.pk %}">{{ space.display_name }}</a>
         </h3>
         <p class="space-summary">{{ space.display_description|truncatewords:18 }}</p>
-        <div class="card-bottom">
+        <div class="card-bottom d-flex justify-content-between align-items-center">
             <span class="price">
                 <strong>{{ space.price_per_hour|floatformat:0 }}</strong>
                 SAR

@@ -5,10 +5,12 @@
     {{ space.display_name }} | EduSpace
 {% endblock %}
 {% block content %}
-    <nav aria-label="Breadcrumb" class="breadcrumb-wrap">
+    <nav aria-label="Breadcrumb" class="breadcrumb-wrap d-flex align-items-center">
         <a href="{% url 'spaces:home' %}">Home</a>
         <i class="bi bi-chevron-right"></i>
-        {% if reservation %}
+        {% if reviewing %}
+            <a href="{% url 'spaces:space_reviews' %}">Space submissions</a>
+        {% elif reservation %}
             <a href="{% url 'spaces:my_bookings' %}">My bookings</a>
         {% else %}
             <a href="{% url 'spaces:list' %}">Spaces</a>
@@ -16,13 +18,18 @@
         <i class="bi bi-chevron-right"></i>
         <span>{{ space.display_name }}</span>
     </nav>
-    <section class="space-gallery"
+    <section class="space-gallery d-grid"
              aria-label="Photo gallery for {{ space.display_name }}"
              id="spaceGallery">
 
         {# Featured photo and photographer credit #}
-        <div class="gallery-featured">
-            <a class="gallery-main"
+        <div class="gallery-featured position-relative">
+            {% if reviewing and not space.display_url %}
+                <div class="gallery-main d-flex align-items-center justify-content-center bg-body-tertiary text-body-secondary">
+                    <span><i class="bi bi-image"></i> No cover photo submitted</span>
+                </div>
+            {% else %}
+            <a class="gallery-main d-block overflow-hidden"
                id="spaceGalleryLink"
                href="{% if space.display_url %}{{ space.display_url }}{% else %}https://images.unsplash.com/photo-1758270704851-adff797a2010?auto=format&amp;fit=crop&amp;w=1800&amp;q=90{% endif %}"
                target="_blank"
@@ -59,28 +66,35 @@
                          alt="Photograph of a training hall"
                          fetchpriority="high">
                 {% endif %}
-                <span class="gallery-main-hint">
+                <span class="gallery-main-hint position-absolute d-flex align-items-center">
                     <i class="bi bi-arrows-fullscreen"></i>
                     View full photo
                 </span>
-                <span class="category-badge">{{ space.get_category_display }}</span>
+                <span class="category-badge position-absolute">{{ space.get_category_display }}</span>
             </a>
+            {% endif %}
             {% if space.photo_credit %}
-                <a class="detail-photo-credit"
+                <a class="detail-photo-credit position-absolute"
                    id="spaceGalleryCredit"
                    href="{{ space.photo_credit_url }}"
                    target="_blank"
                        rel="noopener noreferrer">Photo by {{ space.photo_credit }}
                 </a>
             {% else %}
-                <a class="detail-photo-credit" id="spaceGalleryCredit" hidden></a>
+                <a class="detail-photo-credit position-absolute" id="spaceGalleryCredit" hidden></a>
             {% endif %}
         </div>
         <div class="gallery-side" aria-label="More photos of this space">
             {# Gallery thumbnails control the featured image #}
             {% for photo in photos %}
+                {% if reviewing %}
+                    <a class="gallery-thumb position-relative overflow-hidden" href="{{ photo.display_url }}" target="_blank" rel="noopener noreferrer">
+                        <img src="{{ photo.display_url }}" alt="{{ photo.caption|default:space.display_name }}" loading="lazy">
+                        <span class="gallery-thumb-caption position-absolute">{{ photo.caption|default:'View full photo' }}</span>
+                    </a>
+                {% else %}
                 <button type="button"
-                        class="gallery-thumb"
+                        class="gallery-thumb position-relative overflow-hidden"
                         data-gallery-thumb
                         data-src="{{ photo.display_url }}"
                         data-alt="{{ photo.caption|default:space.display_name }}"
@@ -91,10 +105,11 @@
                     <img src="{{ photo.display_url }}"
                          alt="{{ photo.caption|default:space.display_name }}"
                          loading="lazy">
-                    <span class="gallery-thumb-caption">{{ photo.caption|default:'More photos' }}</span>
+                    <span class="gallery-thumb-caption position-absolute">{{ photo.caption|default:'More photos' }}</span>
                 </button>
+                {% endif %}
             {% empty %}
-                <div class="gallery-empty">
+                <div class="gallery-empty d-flex flex-column align-items-center">
                     <i class="bi bi-images"></i>
                     <strong>No additional photos yet</strong>
                     <span>The host can add room and equipment photos from the space editor.</span>
@@ -102,23 +117,25 @@
             {% endfor %}
         </div>
     </section>
-    <div class="space-detail-layout"{% if not reservation %} dir="rtl"{% endif %}>
-    {% if reservation %}
+    <div class="space-detail-layout d-grid"{% if not reservation %} dir="rtl"{% endif %}>
+    {% if reviewing %}
+        {% include "spaces/_review_panel.html" %}
+    {% elif reservation %}
         {% include "spaces/_reservation.html" %}
     {% else %}
     <section class="availability-section"
              dir="{{ request.LANGUAGE_CODE|language_bidi|yesno:'rtl,ltr' }}" aria-labelledby="availabilityTitle">
-        <div class="availability-section-heading">
+        <div class="availability-section-heading d-flex justify-content-between">
             <div class="availability-booking-title">
-                <span class="eyebrow eyebrow-muted">New booking</span>
+                <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">New booking</span>
                 <h2 id="availabilityTitle">Choose a date and time</h2>
                 <p class="muted">Daily hours: 8:00 AM–10:00 PM</p>
-                <div class="availability-rate">
+                <div class="availability-rate d-flex align-items-baseline">
                     <strong>{{ space.price_per_hour|floatformat:0 }}</strong>
                     <span>SAR / hour</span>
                 </div>
                 {% if space.capacity %}
-                <div class="availability-capacity">
+                <div class="availability-capacity d-flex align-items-center">
                     <i class="bi bi-people"></i>
                     <span>Capacity</span>
                     <strong>{{ space.capacity }} people</strong>
@@ -126,18 +143,18 @@
                 {% endif %}
             </div>
         </div>
-        <form class="hour-picker-form" method="post" action="{% url 'spaces:book' space.pk %}" data-booking-hours>
+        <form class="hour-picker-form d-grid" method="post" action="{% url 'spaces:book' space.pk %}" data-booking-hours>
             {% csrf_token %}
             <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
             {% if space.capacity %}<input type="hidden" name="attendees" value="{{ space.capacity }}">{% endif %}
-            <div class="booking-date-hours" id="booking-times">
-                <div class="hour-picker-extra-fields">
+            <div class="booking-date-hours d-grid" id="booking-times">
+                <div class="hour-picker-extra-fields d-grid">
                     <span>Booking date</span>
                     <button class="btn btn-outline-primary" type="button" data-calendar-open aria-label="Choose a date">
                         <bdi>{{ selected_date|date:'Y/m/d' }}</bdi>
                     </button>
                 </div>
-                <div class="hour-picker-extra-fields">
+                <div class="hour-picker-extra-fields d-grid">
                     <label for="booking-start">From</label>
                     <select id="booking-start" name="start_time" required>
                         <option value="">—</option>
@@ -152,7 +169,7 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="hour-picker-extra-fields">
+                <div class="hour-picker-extra-fields d-grid">
                     <label for="booking-end">To</label>
                     <select id="booking-end" name="end_time" required disabled>
                         <option value="">—</option>
@@ -176,7 +193,7 @@
                     <label for="booking-attendees">Number of attendees</label>
                     <input class="form-control" id="booking-attendees" name="attendees" type="number" min="1" required>
                 {% endif %}
-                <div class="hour-picker-extra-fields">
+                <div class="hour-picker-extra-fields d-grid">
                     <label for="activity-booking">Activity type</label>
                     <select id="activity-booking" name="activity" required>
                         {% for value, label in activity_choices %}
@@ -186,7 +203,7 @@
                     <label for="notes-booking">Notes <span class="muted">(optional)</span></label>
                     <textarea id="notes-booking" name="notes" rows="2" placeholder="Add any details for the host"></textarea>
                 </div>
-                <button class="btn btn-primary hour-picker-continue"
+                <button class="btn btn-primary hour-picker-continue w-100"
                         type="submit"
                         disabled>
                     Continue to payment
@@ -210,12 +227,12 @@
         {% endif %}
         <dialog class="availability-calendar-dialog" data-availability-calendar {% if calendar_open %}open{% endif %}>
             <div class="availability-calendar" aria-label="Booking calendar">
-            <div class="availability-calendar-heading">
+            <div class="availability-calendar-heading d-flex justify-content-between align-items-center">
                 <div>
                     <h3>{{ display_month|date:'F Y' }}</h3>
                     <p>Choose a day to see its available and booked hours.</p>
                 </div>
-                <button class="calendar-dialog-close" type="button" data-calendar-close aria-label="Close">
+                <button class="calendar-dialog-close d-grid" type="button" data-calendar-close aria-label="Close">
                     <i class="bi bi-x-lg"></i>
                 </button>
                 <nav class="calendar-month-navigation" aria-label="Calendar months">
@@ -233,8 +250,8 @@
                     </a>
                 </nav>
             </div>
-            <div class="availability-calendar-grid" role="grid">
-                <div class="calendar-weekday-row" role="row">
+            <div class="availability-calendar-grid d-grid" role="grid">
+                <div class="calendar-weekday-row text-center" role="row">
                     {% if request.LANGUAGE_CODE == "ar" %}
                         <span role="columnheader">أحد</span><span role="columnheader">إثنين</span><span role="columnheader">ثلاثاء</span><span role="columnheader">أربعاء</span><span role="columnheader">خميس</span><span role="columnheader">جمعة</span><span role="columnheader">سبت</span>
                     {% else %}
@@ -246,9 +263,9 @@
                         {% for day in week %}
                             {% if day.in_month %}
                                 {% if day.is_past %}
-                                    <span class="availability-day is-disabled" role="gridcell" aria-disabled="true">{{ day.date|date:'j' }}</span>
+                                    <span class="availability-day is-disabled position-relative d-grid" role="gridcell" aria-disabled="true">{{ day.date|date:'j' }}</span>
                                 {% else %}
-                                    <a class="availability-day{% if day.is_selected %} is-selected{% endif %}{% if day.is_today %} is-today{% endif %}{% if day.has_bookings %} has-bookings{% endif %}"
+                                    <a class="availability-day{% if day.is_selected %} is-selected{% endif %}{% if day.is_today %} is-today{% endif %}{% if day.has_bookings %} has-bookings{% endif %} position-relative d-grid"
                                        role="gridcell"
                                         href="?date={{ day.date|date:'Y-m-d' }}&amp;month={{ display_month|date:'Y-m' }}#booking-times"
                                        aria-current="{% if day.is_selected %}date{% else %}false{% endif %}"
@@ -258,13 +275,13 @@
                                     </a>
                                 {% endif %}
                             {% else %}
-                                <span class="availability-day is-outside" aria-hidden="true"></span>
+                                <span class="availability-day is-outside position-relative d-grid" aria-hidden="true"></span>
                             {% endif %}
                         {% endfor %}
                     </div>
                 {% endfor %}
             </div>
-            <div class="availability-calendar-legend">
+            <div class="availability-calendar-legend justify-content-between flex-wrap">
                 <span><i class="calendar-day-dot"></i> Some hours have bookings</span>
             </div>
             </div>
@@ -272,7 +289,7 @@
     </section>
     {% endif %}
     <section class="space-information" dir="{{ request.LANGUAGE_CODE|language_bidi|yesno:'rtl,ltr' }}">
-            <div class="detail-title">
+            <div class="detail-title d-flex justify-content-between">
                 <div>
                     <h1>{{ space.display_name }}</h1>
                     <p>
@@ -281,7 +298,7 @@
                     </p>
                 </div>
                 {% if space.capacity %}
-                <span class="capacity-tag">
+                <span class="capacity-tag text-nowrap">
                     <i class="bi bi-people"></i>
                     Up to {{ space.capacity }} people
                 </span>
@@ -296,7 +313,7 @@
             </div>
             <div class="detail-section">
                 <h2>Equipment & amenities</h2>
-                <div class="amenity-list">
+                <div class="amenity-list d-flex flex-wrap">
                     {% for amenity in space.display_amenity_list %}
                         <span>
                             <i class="bi bi-check2"></i>

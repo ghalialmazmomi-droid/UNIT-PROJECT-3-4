@@ -13,19 +13,25 @@
         </a>
 
         <div class="form-card">
-            <div class="form-heading">
-                <span class="form-icon">
+            <div class="form-heading d-flex">
+                <span class="form-icon d-grid">
                     <i class="bi bi-building-add"></i>
                 </span>
 
                 <div>
-                    <span class="eyebrow eyebrow-muted">For space owners</span>
+                    <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">For space owners</span>
                     <h1>{{ title }}</h1>
                     <p>Share clear details so organizers can choose the right space.</p>
                 </div>
             </div>
 
-            {% if not space %}
+            {% if space.rejection_reason %}
+                <div class="alert alert-warning text-break" role="status">
+                    <strong>Rejection reason</strong>
+                    <p dir="auto" translate="no">{{ space.rejection_reason }}</p>
+                    Edit the details and submit the space for review again.
+                </div>
+            {% elif not space %}
                 <div class="alert alert-info" role="status">
                     The administration will review your space before publishing it.
                 </div>
@@ -66,9 +72,9 @@
                 {% include "spaces/_form_fields.html" with show_space_gallery=True %}
 
                 {# Save changes or cancel editing #}
-                <div class="form-actions">
+                <div class="form-actions d-flex">
                     <button class="btn btn-primary btn-lg" type="submit">
-                        Save space
+                        {% if space.rejection_reason %}Resubmit for review{% else %}Save space{% endif %}
                         <i class="bi bi-check2"></i>
                     </button>
 
@@ -80,7 +86,7 @@
 
             {% if space %}
                 {# Offer deletion when editing an existing venue #}
-                <div class="danger-zone">
+                <div class="danger-zone d-flex justify-content-between align-items-center">
                     <div>
                         <strong>Delete this space</strong>
                         <p>Related booking requests will also be deleted.</p>

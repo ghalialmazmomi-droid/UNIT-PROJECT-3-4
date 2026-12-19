@@ -6,12 +6,12 @@
 {% block content %}
     <div class="form-page auth-page">
         <div class="form-card">
-            <div class="form-heading">
-                <span class="form-icon">
+            <div class="form-heading d-flex">
+                <span class="form-icon d-grid">
                     <i class="bi bi-person-plus"></i>
                 </span>
                 <div>
-                    <span class="eyebrow eyebrow-muted">Welcome to EduSpace</span>
+                    <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">Welcome to EduSpace</span>
                     <h1>Create your account</h1>
                     <p>One account lets you book spaces and host your own.</p>
                 </div>
@@ -24,7 +24,7 @@
                     <i class="bi bi-arrow-right"></i>
                 </button>
             </form>
-            <p class="auth-switch">
+            <p class="auth-switch text-center">
                 Already have an account?
                 <a href="{% url 'accounts:login' %}">Log in</a>
             </p>

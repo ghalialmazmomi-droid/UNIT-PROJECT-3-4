@@ -7,7 +7,7 @@
     <div class="payment-page">
         <header class="page-heading">
             <div>
-                <span class="eyebrow eyebrow-muted">Payment record</span>
+                <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">Payment record</span>
                 <h1>
                     {% if payment.status == "paid" or payment.status == "partial" or payment.status == "refunded" %}
                         Payment receipt
@@ -25,14 +25,14 @@
         <div class="row g-4">
             <section class="col-12 col-lg-7">
                 <article class="receipt-card">
-                    <div class="receipt-brand">
+                    <div class="receipt-brand d-flex align-items-center">
                         <span class="brand-mark">
                             <i class="bi bi-grid-1x2-fill"></i>
                         </span>
                         <strong>EduSpace</strong>
-                        <span class="status-pill payment-{{ payment.status }}">{{ payment.get_status_display }}</span>
+                        <span class="status-pill payment-{{ payment.status }} d-inline-flex align-items-center text-nowrap">{{ payment.get_status_display }}</span>
                     </div>
-                    <div class="receipt-total">
+                    <div class="receipt-total d-flex flex-column align-items-center">
                         <span>Amount</span>
                         <strong>{{ payment.amount|floatformat:2 }} {{ payment.currency }}</strong>
                         {% if payment.refunded_amount %}
@@ -81,16 +81,16 @@
                 </article>
                 {% if attempts %}
                     <section class="dashboard-section">
-                        <div class="section-heading">
+                        <div class="section-heading d-flex justify-content-between">
                             <div>
                                 <h2>Payment attempts</h2>
                                 <p>Full history for this booking.</p>
                             </div>
                         </div>
-                        <div class="attempt-list">
+                        <div class="attempt-list d-grid">
                             {% for attempt in attempts %}
                                 <div>
-                                    <span class="status-pill payment-{{ attempt.status }}">{{ attempt.get_status_display }}</span>
+                                    <span class="status-pill payment-{{ attempt.status }} d-inline-flex align-items-center text-nowrap">{{ attempt.get_status_display }}</span>
                                     <span>{{ attempt.get_method_display|default:attempt.method|title }}</span>
                                     <span>{{ attempt.created_at|date:'M j, Y H:i' }}</span>
                                     <code>{{ attempt.reference }}</code>
@@ -157,7 +157,7 @@
                         {# List refund requests linked to the payment #}
                         {% for refund in refunds %}
                             <div class="refund-row">
-                                <span class="status-pill status-{{ refund.status }}">{{ refund.get_status_display }}</span>
+                                <span class="status-pill status-{{ refund.status }} d-inline-flex align-items-center text-nowrap">{{ refund.get_status_display }}</span>
                                 <strong>{{ refund.amount|floatformat:2 }} SAR</strong>
                                 <p>{{ refund.reason }}</p>
                                 {% if refund.host_note %}

@@ -6,7 +6,7 @@
 {% block content %}
     <header class="dashboard-heading">
         <div>
-            <span class="eyebrow eyebrow-muted">Your workspace</span>
+            <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">Your workspace</span>
             <h1>Host dashboard</h1>
             <p>Manage your spaces and respond to booking requests.</p>
         </div>
@@ -15,42 +15,42 @@
             List a space
         </a>
     </header>
-    <div class="stats-grid">
-        <div class="stat-card">
-            <span class="stat-icon">
+    <div class="stats-grid d-grid">
+        <div class="stat-card d-grid align-items-center">
+            <span class="stat-icon d-grid">
                 <i class="bi bi-buildings"></i>
             </span>
             <span>Your spaces</span>
             <strong>{{ spaces|length }}</strong>
         </div>
-        <div class="stat-card">
-            <span class="stat-icon stat-warn">
+        <div class="stat-card d-grid align-items-center">
+            <span class="stat-icon stat-warn d-grid">
                 <i class="bi bi-hourglass-split"></i>
             </span>
             <span>Waiting for review</span>
             <strong>{{ pending_count }}</strong>
         </div>
-        <div class="stat-card">
-            <span class="stat-icon stat-blue">
+        <div class="stat-card d-grid align-items-center">
+            <span class="stat-icon stat-blue d-grid">
                 <i class="bi bi-calendar-check"></i>
             </span>
             <span>Confirmed bookings</span>
             <strong>{{ confirmed_count }}</strong>
         </div>
-        <div class="stat-card">
-            <span class="stat-icon stat-blue"><i class="bi bi-calendar-event"></i></span>
+        <div class="stat-card d-grid align-items-center">
+            <span class="stat-icon stat-blue d-grid"><i class="bi bi-calendar-event"></i></span>
             <a class="table-link" href="{% url 'spaces:owner_bookings' %}?upcoming=1">Upcoming bookings</a>
             <strong>{{ upcoming_count }}</strong>
         </div>
     </div>
     <section class="dashboard-section">
-        <div class="section-heading">
+        <div class="section-heading d-flex justify-content-between">
             <div>
                 <h2>Your spaces</h2>
                 <p>Only spaces linked to your account appear here.</p>
             </div>
         </div>
-        <div class="table-responsive data-table-wrap">
+        <div class="table-responsive data-table-wrap overflow-x-auto">
             <table class="table align-middle">
                 <thead>
                     <tr>
@@ -86,22 +86,28 @@
                             </td>
                             <td>
                                 {% if space.pending_approval %}
-                                    <span class="status-pill status-pending">Awaiting admin approval</span>
+                                    <span class="status-pill status-pending d-inline-flex align-items-center text-nowrap">Awaiting admin approval</span>
+                                {% elif space.rejection_reason %}
+                                    <span class="status-pill status-rejected d-inline-flex align-items-center">Declined</span>
+                                    <details class="small mt-2 text-break">
+                                        <summary>Rejection reason</summary>
+                                        <p class="mb-0" dir="auto" translate="no">{{ space.rejection_reason }}</p>
+                                    </details>
                                 {% elif space.is_published %}
-                                    <span class="status-pill status-approved">Published</span>
+                                    <span class="status-pill status-approved d-inline-flex align-items-center text-nowrap">Published</span>
                                 {% else %}
-                                    <span class="status-pill status-cancelled">Hidden</span>
+                                    <span class="status-pill status-cancelled d-inline-flex align-items-center text-nowrap">Hidden</span>
                                 {% endif %}
                             </td>
                             <td>
                                 <a class="btn btn-sm btn-outline-secondary"
-                                       href="{% url 'spaces:update' space.pk %}">Edit
+                                       href="{% url 'spaces:update' space.pk %}">{% if space.rejection_reason %}Edit and resubmit{% else %}Edit{% endif %}
                                 </a>
                             </td>
                         </tr>
                     {% empty %}
                         <tr>
-                            <td colspan="7" class="table-empty">You haven’t listed a space yet. Add one to start receiving requests.</td>
+                            <td colspan="7" class="table-empty text-center">You haven’t listed a space yet. Add one to start receiving requests.</td>
                         </tr>
                     {% endfor %}
                 </tbody>
@@ -109,12 +115,12 @@
         </div>
     </section>
     <section class="dashboard-section">
-        <div class="section-heading">
+        <div class="section-heading d-flex justify-content-between">
             <div>
                 <h2>New requests</h2>
                 <p>Upcoming requests that need your review.</p>
             </div>
-            <a class="text-link" href="{% url 'spaces:owner_bookings' %}">All requests
+            <a class="text-link text-nowrap" href="{% url 'spaces:owner_bookings' %}">All requests
                 <i class="bi bi-arrow-right"></i>
             </a>
         </div>
@@ -122,10 +128,10 @@
             {# Show each booking and its actions #}
             {% for booking in pending %}
                 <div class="col-12 col-lg-6">
-                    <article class="request-card">
+                    <article class="request-card h-100">
                         <div class="d-flex justify-content-between gap-2">
                             <h3>{{ booking.space.display_name }}</h3>
-                            <span class="status-pill status-pending">Pending review</span>
+                            <span class="status-pill status-pending d-inline-flex align-items-center text-nowrap">Pending review</span>
                         </div>
                         <p>
                             <i class="bi bi-person"></i>
@@ -139,7 +145,7 @@
                             <i class="bi bi-credit-card"></i>
                             Payment received: {{ booking.payment.amount|floatformat:2 }} SAR
                         </p>
-                        <div class="request-actions">
+                        <div class="request-actions d-flex flex-wrap">
                             <form method="post"
                                   action="{% url 'spaces:booking_decision' booking.pk %}">
                                 {% csrf_token %}

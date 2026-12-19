@@ -6,22 +6,22 @@
 {% block content %}
     <header class="page-heading">
         <div>
-            <span class="eyebrow eyebrow-muted">Manage reservations</span>
+            <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">Manage reservations</span>
             <h1>{% if upcoming %}Upcoming bookings{% else %}Booking requests{% endif %}</h1>
             {% if selected_space %}<h2>{{ selected_space.display_name }}</h2>{% endif %}
             <p>Review requests for the spaces you host.</p>
         </div>
     </header>
     <div class="d-flex flex-wrap gap-3 mb-3">
-        <a class="text-link" href="{% url 'spaces:owner_dashboard' %}">Host dashboard</a>
+        <a class="text-link text-nowrap" href="{% url 'spaces:owner_dashboard' %}">Host dashboard</a>
         {% if upcoming %}
-            <a class="text-link" href="{% url 'spaces:owner_bookings' %}{% if selected_space %}?space={{ selected_space.pk }}{% endif %}">All requests</a>
+            <a class="text-link text-nowrap" href="{% url 'spaces:owner_bookings' %}{% if selected_space %}?space={{ selected_space.pk }}{% endif %}">All requests</a>
         {% else %}
-            <a class="text-link" href="{% url 'spaces:owner_bookings' %}?upcoming=1{% if selected_space %}&amp;space={{ selected_space.pk }}{% endif %}">Upcoming bookings</a>
+            <a class="text-link text-nowrap" href="{% url 'spaces:owner_bookings' %}?upcoming=1{% if selected_space %}&amp;space={{ selected_space.pk }}{% endif %}">Upcoming bookings</a>
         {% endif %}
     </div>
     {% if not upcoming %}
-    <form class="status-filter" method="get">
+    <form class="status-filter d-flex" method="get">
         {% if selected_space %}<input type="hidden" name="space" value="{{ selected_space.pk }}">{% endif %}
         <label class="form-label" for="status">Status</label>
         <select class="form-select" id="status" name="status">
@@ -39,10 +39,10 @@
         {# Show booking details and actions #}
         {% for booking in bookings %}
             <div class="col-12 col-lg-6">
-                <article class="request-card">
+                <article class="request-card h-100">
                     <div class="d-flex justify-content-between gap-2">
                         <h2>{{ booking.space.display_name }}</h2>
-                        <span class="status-pill status-{{ booking.status }}">{{ booking.get_status_display }}</span>
+                        <span class="status-pill status-{{ booking.status }} d-inline-flex align-items-center text-nowrap">{{ booking.get_status_display }}</span>
                     </div>
                     <p>
                         <i class="bi bi-person"></i>
@@ -66,7 +66,7 @@
                             <i class="bi bi-credit-card"></i>
                             Payment received: {{ booking.payment_record.amount|floatformat:2 }} SAR
                         </p>
-                        <div class="request-actions">
+                        <div class="request-actions d-flex flex-wrap">
                             <form method="post"
                                   action="{% url 'spaces:booking_decision' booking.pk %}">
                                 {% csrf_token %}
@@ -97,7 +97,7 @@
                         </p>
                     {% endif %}
                     {% if booking.check_in %}
-                        <p class="status-pill status-approved">Checked in at <bdi>{{ booking.check_in.entered_at|time:'H:i:s' }}</bdi></p>
+                        <p class="status-pill status-approved d-inline-flex align-items-center text-nowrap">Checked in at <bdi>{{ booking.check_in.entered_at|time:'H:i:s' }}</bdi></p>
                     {% elif booking.can_check_in %}
                         <form method="post" action="{% url 'spaces:booking_check_in' booking.pk %}"
                               data-confirm="Confirm that the customer has arrived?">
@@ -111,7 +111,7 @@
             <div class="col-12">
 
                 {# Show a message when there are no booking requests #}
-                <div class="empty-state">
+                <div class="empty-state text-center">
                     <i class="bi bi-inbox"></i>
                     <h3>{% if upcoming %}No upcoming bookings{% else %}No requests found{% endif %}</h3>
                     <p>Requests for your spaces will appear here.</p>

@@ -1,8 +1,8 @@
 <section class="availability-section" aria-labelledby="reservation-title">
     <h2 class="h4" id="reservation-title">Booking details</h2>
-    <span class="status-pill status-{{ reservation.status }}">{{ reservation.get_status_display }}</span>
+    <span class="status-pill status-{{ reservation.status }} d-inline-flex align-items-center text-nowrap">{{ reservation.get_status_display }}</span>
     {% if reservation.payment %}
-        <span class="status-pill payment-{{ reservation.payment.status }}">{{ reservation.payment.get_status_display }}</span>
+        <span class="status-pill payment-{{ reservation.payment.status }} d-inline-flex align-items-center text-nowrap">{{ reservation.payment.get_status_display }}</span>
     {% endif %}
     <dl class="mt-3">
         <dt>Booking date</dt>

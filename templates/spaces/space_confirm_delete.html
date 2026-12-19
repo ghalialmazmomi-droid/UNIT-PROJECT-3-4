@@ -5,8 +5,8 @@
 {% endblock %}
 {% block content %}
     <div class="form-page">
-        <div class="form-card confirm-card">
-            <span class="form-icon danger-icon">
+        <div class="form-card confirm-card text-center">
+            <span class="form-icon danger-icon d-grid">
                 <i class="bi bi-trash3"></i>
             </span>
             <h1>Delete {{ space.display_name }}?</h1>
@@ -15,7 +15,7 @@
                 {% csrf_token %}
 
                 {# Confirm deletion or return without changes #}
-                <div class="form-actions">
+                <div class="form-actions d-flex">
                     <button class="btn btn-danger" type="submit">Yes, delete space</button>
                     <a class="btn btn-outline-secondary"
                            href="{% url 'spaces:update' space.pk %}">Go back
