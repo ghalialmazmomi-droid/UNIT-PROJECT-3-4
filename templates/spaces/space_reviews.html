@@ -1,0 +1,65 @@
+{% extends "spaces/base.html" %}
+{% block title %}Admin dashboard | EduSpace{% endblock %}
+{% block content %}
+    <header class="page-heading">
+        <div>
+            <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">
+                <i class="bi bi-shield-check"></i> Admin dashboard
+            </span>
+            <h1>Space submissions</h1>
+            <p>Review the details and photos before publishing a space.</p>
+        </div>
+        <span class="status-pill status-pending d-inline-flex align-items-center gap-2">
+            <i class="bi bi-inbox"></i> Awaiting admin approval <bdi>{{ page.paginator.count }}</bdi>
+        </span>
+    </header>
+    <div class="row g-3 mb-4">
+        {% for space in page %}
+            <div class="col-12 col-xl-6">
+                <article class="request-card h-100 d-flex flex-column gap-3">
+                    <div class="d-flex gap-3 align-items-start">
+                        <div class="flex-shrink-0 col-3">
+                            <div class="ratio ratio-1x1 rounded-3 overflow-hidden bg-body-tertiary">
+                                {% if space.display_url %}
+                                    <img class="object-fit-cover" src="{{ space.display_url }}" alt="" loading="lazy">
+                                {% else %}
+                                    <i class="bi bi-buildings d-grid align-items-center text-center fs-2 text-secondary"></i>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 text-break">
+                            <div class="d-flex flex-wrap justify-content-between gap-1 mb-2">
+                                <span class="small text-body-secondary">{{ space.get_category_display }}</span>
+                                <time class="small text-body-secondary" dir="ltr">{{ space.created_at|date:"Y/m/d" }}</time>
+                            </div>
+                            <h2 class="mb-1"><a class="table-link" href="{% url 'spaces:review_space' space.pk %}">{{ space.display_name }}</a></h2>
+                            <p><i class="bi bi-person"></i> <bdi translate="no">{{ space.owner.get_full_name|default:space.owner.username }}</bdi></p>
+                            <p><i class="bi bi-geo-alt"></i> {{ space.city }}{% if space.district %} · {{ space.district }}{% endif %}</p>
+                            <strong>{{ space.price_per_hour|floatformat:2 }} SAR / hour</strong>
+                        </div>
+                    </div>
+                    {% if space.is_published %}
+                        <span class="small text-warning-emphasis"><i class="bi bi-info-circle"></i> Already visible to visitors</span>
+                    {% endif %}
+                    <div class="mt-auto border-top pt-3">
+                        {% include "spaces/_review_actions.html" %}
+                    </div>
+                </article>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="empty-state text-center">
+                    <i class="bi bi-check-circle"></i>
+                    <h2 class="h5">No spaces awaiting review</h2>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    {% if page.has_other_pages %}
+        <nav class="d-flex justify-content-center align-items-center gap-3 mb-4">
+            {% if page.has_previous %}<a class="btn btn-outline-secondary" href="?page={{ page.previous_page_number }}">Previous page</a>{% endif %}
+            <bdi>{{ page.number }} / {{ page.paginator.num_pages }}</bdi>
+            {% if page.has_next %}<a class="btn btn-outline-secondary" href="?page={{ page.next_page_number }}">Next page</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

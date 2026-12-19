@@ -54,6 +54,7 @@ class Space(models.Model):
     photo_credit_url = models.URLField("Photo credit URL", blank=True)
     is_published = models.BooleanField("Published", default=True)
     pending_approval = models.BooleanField("Pending approval", default=False)
+    rejection_reason = models.CharField("Space rejection reason", max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     name_translation = models.TextField("Other language: name", blank=True)

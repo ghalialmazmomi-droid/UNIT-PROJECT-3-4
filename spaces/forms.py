@@ -93,7 +93,7 @@ class SpaceForm(forms.ModelForm):
         self.fields["capacity"].choices = capacity_choices
         if self.instance.pk and self.instance.capacity:
             self.initial["capacity"] = self.instance.capacity
-        if self.instance._state.adding or self.instance.pending_approval:
+        if self.instance._state.adding or self.instance.pending_approval or self.instance.rejection_reason:
             self.fields.pop("is_published")
         # Keep existing amenities and prices selectable when editing a venue.
         amenities = dict.fromkeys([

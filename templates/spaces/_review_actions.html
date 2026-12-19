@@ -1,0 +1,27 @@
+{% url 'spaces:review_decision' space.pk as decision_url %}
+<div class="d-flex flex-wrap align-items-center gap-2">
+    {% if not reviewing %}
+        <a class="btn btn-sm btn-outline-primary me-auto" href="{% url 'spaces:review_space' space.pk %}">
+            <i class="bi bi-eye"></i> View details
+        </a>
+    {% endif %}
+    <form action="{{ decision_url }}" method="post" data-confirm="Approve and publish this space?">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-primary" type="submit" name="action" value="approve">
+            <i class="bi bi-check2"></i> Approve and publish
+        </button>
+    </form>
+    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse"
+            data-bs-target="#decline-{{ space.pk }}" aria-expanded="false" aria-controls="decline-{{ space.pk }}">
+        Reject
+    </button>
+</div>
+<div class="collapse" id="decline-{{ space.pk }}">
+    <form action="{{ decision_url }}" method="post" class="pt-3">
+        {% csrf_token %}
+        <label class="form-label" for="reason-{{ space.pk }}">Rejection reason</label>
+        <textarea class="form-control" name="reason" id="reason-{{ space.pk }}"
+                  rows="3" required maxlength="500" placeholder="Tell the host what needs to change."></textarea>
+        <button type="submit" name="action" value="reject" class="btn btn-sm btn-danger mt-2">Confirm rejection</button>
+    </form>
+</div>

@@ -948,6 +948,7 @@ def owner_dashboard(request):
 # Share validation and gallery saving between create and edit
 def _space_editor(request, space):
     creating = space.pk is None
+    resubmitting = bool(space.rejection_reason)
     data = request.POST if request.method == "POST" else None
     files = request.FILES if data is not None else None
     form = SpaceForm(data, files, instance=space)
@@ -978,9 +979,10 @@ def _space_editor(request, space):
         uploads = [upload for upload in uploads if upload and not upload._committed]
         try:
             with transaction.atomic():
-                if creating:
+                if creating or resubmitting:
                     space.is_published = False
                     space.pending_approval = True
+                    space.rejection_reason = ""
                 form.save()
                 if gallery_submitted:
                     photos.save()
@@ -991,7 +993,8 @@ def _space_editor(request, space):
             raise
         messages.success(
             request,
-            "Your space was submitted for approval." if creating else "Your changes have been saved.",
+            "Your space was submitted for approval."
+            if creating or resubmitting else "Your changes have been saved.",
         )
         return redirect("spaces:owner_dashboard")
     if data is not None:

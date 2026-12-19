@@ -19,7 +19,7 @@ class SpacePhotoInline(admin.TabularInline):
 class SpaceAdmin(admin.ModelAdmin):
     list_display = ("name", "category", "city", "capacity", "owner", "pending_approval", "is_published")
     list_filter = ("pending_approval", "is_published", "category", "city")
-    readonly_fields = ("pending_approval",)
+    readonly_fields = ("pending_approval", "rejection_reason")
     actions = ("approve_spaces",)
     search_fields = ("name", "name_translation", "city", "district", "owner__username")
     inlines = [SpacePhotoInline]
@@ -37,6 +37,7 @@ class SpaceAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         if obj.is_published:
             obj.pending_approval = False
+            obj.rejection_reason = ""
         super().save_model(request, obj, form, change)
 
 

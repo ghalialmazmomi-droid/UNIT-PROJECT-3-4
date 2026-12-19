@@ -1,0 +1,18 @@
+{% load i18n %}
+<section class="availability-section" dir="{{ request.LANGUAGE_CODE|language_bidi|yesno:'rtl,ltr' }}">
+    <span class="eyebrow eyebrow-muted d-inline-flex align-items-center">Admin dashboard</span>
+    <h2 class="h4 mb-3">Review submission</h2>
+    <dl>
+        <dt>Space owner</dt>
+        <dd><bdi translate="no">{{ space.owner.get_full_name|default:space.owner.username }}</bdi></dd>
+        <dt>Category</dt>
+        <dd>{{ space.get_category_display }}</dd>
+        <dt>District</dt>
+        <dd>{{ space.district|default:"—" }}</dd>
+        <dt>Price per hour</dt>
+        <dd>{{ space.price_per_hour|floatformat:2 }} SAR</dd>
+    </dl>
+    {% if space.is_published %}<p class="alert alert-warning">Already visible to visitors</p>{% endif %}
+    {% include "spaces/_review_actions.html" %}
+    <a class="btn btn-link mt-3 px-0" href="{% url 'spaces:space_reviews' %}">Back to submissions</a>
+</section>

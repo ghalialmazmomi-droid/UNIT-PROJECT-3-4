@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import moderation, views
 
 app_name = "spaces"
 
@@ -13,6 +13,10 @@ urlpatterns = [
     path("spaces/<int:pk>/edit/", views.space_update, name="update"),
     path("spaces/<int:pk>/delete/", views.space_delete, name="delete"),
     path("spaces/<int:pk>/book/", views.booking_create, name="book"),
+    # Staff review of new listings
+    path("management/spaces/", moderation.queue, name="space_reviews"),
+    path("management/spaces/<int:pk>/", moderation.preview, name="review_space"),
+    path("management/spaces/<int:pk>/decision/", moderation.decide, name="review_decision"),
     # Organizer bookings and payments
     path("my-bookings/", views.my_bookings, name="my_bookings"),
     path("bookings/<int:pk>/", views.booking_detail, name="booking_detail"),
