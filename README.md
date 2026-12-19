@@ -1,12 +1,8 @@
-# 🎓 EduSpace
+# EduSpace
 
 **Find a space that fits the way you teach.**
 
 [Wireframes & User Stories & UML Diagrams on Figma](https://www.figma.com/design/OHpcQIBXJvbt5gI6a78Sfy/UX-UI?node-id=30-2&t=3ayIKLcfy1Z4CdPd-1)
-
-| Classroom | Computer lab | Creative studio |
-| --- | --- | --- |
-| ![Classroom with a teaching board and rows of desks](EduSpace/spaces/static/images/spaces/classroom.svg) | ![Computer lab with individual workstations](EduSpace/spaces/static/images/spaces/lab.svg) | ![Creative studio for art and design sessions](EduSpace/spaces/static/images/spaces/studio.svg) |
 
 ## What is EduSpace?
 
