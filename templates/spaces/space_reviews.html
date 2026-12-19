@@ -9,9 +9,14 @@
             <h1>Space submissions</h1>
             <p>Review the details and photos before publishing a space.</p>
         </div>
-        <span class="status-pill status-pending d-inline-flex align-items-center gap-2">
-            <i class="bi bi-inbox"></i> Awaiting admin approval <bdi>{{ page.paginator.count }}</bdi>
-        </span>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="status-pill status-pending d-inline-flex align-items-center gap-2">
+                <i class="bi bi-inbox"></i> Awaiting admin approval <bdi>{{ page.paginator.count }}</bdi>
+            </span>
+            <a class="btn btn-outline-primary" href="{% url 'spaces:admin_bookings' %}">
+                <i class="bi bi-calendar2-week"></i> All bookings
+            </a>
+        </div>
     </header>
     <div class="row g-3 mb-4">
         {% for space in page %}

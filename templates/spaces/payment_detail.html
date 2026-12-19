@@ -16,6 +16,15 @@
                     {% endif %}
                 </h1>
                 <p>Booking at {{ payment.booking.space.display_name }} · {{ payment.booking.date|date:'M j, Y' }}</p>
+                {% if payment.booking.space.maps_link %}
+                    <a class="booking-map-link" href="{{ payment.booking.space.maps_link }}" target="_blank" rel="noopener noreferrer">
+                        <i class="bi bi-geo-alt"></i> Open in Google Maps
+                    </a>
+                {% else %}
+                    <a class="booking-map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Tuwaiq+Academy+Riyadh" target="_blank" rel="noopener noreferrer">
+                        <i class="bi bi-geo-alt"></i> Open in Google Maps
+                    </a>
+                {% endif %}
             </div>
             <button class="btn btn-outline-primary no-print" onclick="window.print()">
                 <i class="bi bi-printer"></i>
@@ -156,6 +165,13 @@
                         <h2>Refund requests</h2>
                         {# List refund requests linked to the payment #}
                         {% for refund in refunds %}
+                            {% if refund.status == "approved" and payment.booking.organizer_id == user.id %}
+                                <div class="alert alert-success" role="status">
+                                    <strong>Your refund request was approved.</strong>
+                                    <span class="d-block">Moyasar confirmed a refund of {{ refund.amount|floatformat:2 }} {{ payment.currency }}.</span>
+                                    {% if refund.processed_at %}<span class="d-block">Processed: {{ refund.processed_at|date:'M j, Y H:i' }}</span>{% endif %}
+                                </div>
+                            {% endif %}
                             <div class="refund-row">
                                 <span class="status-pill status-{{ refund.status }} d-inline-flex align-items-center text-nowrap">{{ refund.get_status_display }}</span>
                                 <strong>{{ refund.amount|floatformat:2 }} SAR</strong>

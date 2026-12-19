@@ -814,6 +814,37 @@ a.availability-day.is-selected:hover {
 .booking-info h2 { font-size: 1rem; font-weight: 850; margin: 0 0 5px; }
 .booking-info h2 a { color: var(--ink); }
 .booking-info p { font-size: .83rem; color: var(--muted); margin: 0 0 7px; }
+.booking-map-link { display: inline-flex; align-items: center; gap: .35rem; margin: 0 0 .55rem; color: var(--brand); font-size: .88rem; font-weight: 700; text-decoration: none; }
+.booking-map-link:hover { color: var(--brand-dark); text-decoration: underline; }
+
+/* Admin dashboard metrics and SVG charts */
+.admin-metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; }
+.admin-metric-card, .admin-chart-card { min-width: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
+.admin-metric-card { display: grid; align-content: space-between; gap: 18px; padding: 18px 20px; }
+.admin-metric-card span { color: var(--muted); font-size: .88rem; font-weight: 650; }
+.admin-metric-card span i { margin-inline-end: .35rem; color: var(--brand); }
+.admin-metric-card strong { color: var(--ink); font-size: clamp(1.35rem, 2vw, 1.8rem); line-height: 1.15; }
+.admin-charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.admin-chart-card { padding: 22px 22px 14px; }
+.admin-chart-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.admin-chart-heading h2 { margin: 3px 0 4px; color: var(--ink); font-size: 1.1rem; font-weight: 800; }
+.admin-chart-heading p { margin: 0; color: var(--muted); font-size: .84rem; }
+.admin-chart-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 14px; color: var(--brand); background: #f0efff; font-size: 1.2rem; }
+.admin-chart-icon-alt { color: #247e68; background: #e7f6f0; }
+.admin-chart-scroll { width: 100%; overflow-x: auto; overflow-y: hidden; }
+.admin-line-chart, .admin-column-chart { display: block; width: 100%; min-width: 590px; height: auto; margin-top: 12px; overflow: visible; }
+.chart-grid-lines line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 6; }
+.chart-line-path { fill: none; stroke: var(--brand); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.chart-line-point { fill: var(--surface); stroke: var(--brand); stroke-width: 3; }
+.chart-column { fill: #665de0; }
+.chart-column-1 { fill: #36a98d; }
+.chart-column-2 { fill: #e2a94f; }
+.chart-column-3 { fill: #dc7474; }
+.chart-column-4 { fill: #578ec7; }
+.chart-value-label { fill: var(--ink); font-size: 13px; font-weight: 800; }
+.chart-axis-label { fill: var(--muted); font-size: 12px; }
+@media (max-width: 991.98px) { .admin-charts-grid { grid-template-columns: 1fr; } }
+@media (max-width: 575.98px) { .admin-chart-card { padding-inline: 14px; } .admin-metric-card { padding: 15px; } }
 .booking-actions { gap: 7px; }
 .rejection-reason { margin-top: 8px !important; color: #9d5b21 !important; }
 .status-pill {
@@ -1393,6 +1424,29 @@ html[dir="rtl"] input[type="time"] {
   direction: ltr;
   unicode-bidi: isolate;
 }
+.site-header .nav-greeting {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: .84rem;
+  white-space: nowrap;
+}
+.site-header .nav-greeting > i { color: var(--brand); font-size: 1rem; }
+.site-header .nav-greeting-label { color: var(--muted); }
+.site-header .nav-greeting-name {
+  max-width: 150px;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 750;
+  text-overflow: ellipsis;
+}
 .site-header .primary-nav {
   flex: 1 1 auto;
   min-width: 0;
@@ -1450,6 +1504,8 @@ html[data-bs-theme="dark"] .site-header .brand-name { color: var(--ink); }
 @media (max-width:767.98px) {
   .site-header .nav-container { gap: 10px; min-height: 70px; }
   .site-header .brand-name { font-size: 1.12rem; }
+  .site-header .nav-greeting { gap: 4px; padding: 7px 8px; font-size: .76rem; }
+  .site-header .nav-greeting-name { max-width: 95px; }
   .site-header .primary-nav { flex: 0 1 auto; justify-content: flex-start; gap: 2px; }
   .site-header .nav-actions { gap: 7px; }
   .site-header .nav-menu-toggle { width: 40px; height: 40px; }
@@ -1459,6 +1515,9 @@ html[data-bs-theme="dark"] .site-header .brand-name { color: var(--ink); }
 
 @media (max-width:420px) {
   .site-header .nav-container { gap: 7px; }
+  .site-header .nav-greeting { gap: 3px; padding: 6px 5px; font-size: .68rem; }
+  .site-header .nav-greeting > i { display: none; }
+  .site-header .nav-greeting-name { max-width: 64px; }
   .site-header .primary-nav .nav-link span { display: none; }
   .site-header .primary-nav .nav-link { width: 36px; height: 38px; justify-content: center; padding: 5px; }
   .site-header .nav-actions { gap: 5px; }
