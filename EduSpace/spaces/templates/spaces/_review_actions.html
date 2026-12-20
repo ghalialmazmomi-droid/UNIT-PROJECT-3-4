@@ -8,12 +8,32 @@
             <i class="bi bi-eye"></i> View details
         </a>
     {% endif %}
-    <form action="{{ decision_url }}" method="post" data-confirm="Approve and publish this space?">
-        {% csrf_token %}
-        <button class="btn btn-sm btn-primary" type="submit" name="action" value="approve">
-            <i class="bi bi-check2"></i> Approve and publish
-        </button>
-    </form>
+    <button class="btn btn-sm btn-primary" type="button" aria-haspopup="dialog"
+            data-publish-dialog="publish-{{ space.pk }}" aria-controls="publish-{{ space.pk }}">
+        <i class="bi bi-check2" aria-hidden="true"></i> Approve and publish
+    </button>
+    <dialog class="publish-dialog p-0" id="publish-{{ space.pk }}"
+            aria-labelledby="publish-title-{{ space.pk }}" aria-describedby="publish-info-{{ space.pk }}">
+        <form method="post" action="{{ decision_url }}" class="p-4 m-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="approve">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <i class="bi bi-patch-check publish-icon rounded-4" aria-hidden="true"></i>
+                <button type="button" class="btn-close p-2" aria-label="Close" data-dismiss-publish></button>
+            </div>
+            <h3 class="h5 fw-bold mb-2" id="publish-title-{{ space.pk }}">Confirm publication</h3>
+            <div id="publish-info-{{ space.pk }}">
+                <bdi class="d-block text-break fw-semibold mb-2" translate="no">{{ space.display_name }}</bdi>
+                <div class="text-body-secondary">Once approved, this space will appear in search results and visitors can request bookings.</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn btn-primary flex-grow-1 py-2">
+                    <i class="bi bi-check2" aria-hidden="true"></i> Approve and publish
+                </button>
+                <button type="button" class="btn btn-outline-secondary px-4 py-2" data-dismiss-publish autofocus>Cancel</button>
+            </div>
+        </form>
+    </dialog>
     <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse"
             data-bs-target="#decline-{{ space.pk }}" aria-expanded="false" aria-controls="decline-{{ space.pk }}">
         Reject

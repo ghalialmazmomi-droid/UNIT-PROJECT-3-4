@@ -29,6 +29,24 @@
         // Toggle light and dark modes
         applyTheme(root.dataset.bsTheme === 'dark' ? 'light' : 'dark'));
 
+    document.querySelectorAll('[data-publish-dialog]').forEach((trigger) => {
+        const dialog = document.getElementById(trigger.dataset.publishDialog);
+        const form = dialog.querySelector('form');
+        trigger.addEventListener('click', () => dialog.showModal());
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog || event.target.closest('[data-dismiss-publish]')) {
+                dialog.close();
+            }
+        });
+        form.addEventListener('submit', () => {
+            form.querySelector('[type="submit"]').disabled = true;
+        });
+        window.addEventListener('pageshow', () => {
+            dialog.close();
+            form.querySelector('[type="submit"]').disabled = false;
+        });
+    });
+
     // Confirm before submitting marked forms
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
         form.addEventListener('submit', (event) => {
@@ -262,20 +280,6 @@
         if (location.hash === '#booking-times' && !start.disabled) {
             start.focus({ preventScroll: true });
         }
-    }
-
-    // Reveal a free-text field when the custom space-name option is selected.
-    const spaceNameSelect = document.querySelector('[data-space-name-select]');
-    const otherSpaceName = document.querySelector('[data-space-name-other]');
-    if (spaceNameSelect && otherSpaceName) {
-        const updateCustomSpaceName = () => {
-            const customNameSelected = spaceNameSelect.value === '__other__';
-            otherSpaceName.hidden = !customNameSelected;
-            otherSpaceName.required = customNameSelected;
-            if (!customNameSelected) otherSpaceName.value = '';
-        };
-        spaceNameSelect.addEventListener('change', updateCustomSpaceName);
-        updateCustomSpaceName();
     }
 
     // Keep the neighborhood options tied to the selected Saudi city.

@@ -1,6 +1,31 @@
 @import "./base-spaces.css";
 @import "./bookings.css";
 
+/* Space publication confirmation */
+.publish-dialog {
+  width: min(420px, calc(100% - 2rem));
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 25%);
+  text-align: start;
+}
+.publish-dialog::backdrop { background: rgb(9 15 28 / 58%); backdrop-filter: blur(4px); }
+.publish-dialog .publish-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  font-size: 1.5rem;
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 14%, transparent);
+}
+.publish-dialog bdi { color: var(--brand); }
+.publish-dialog .btn-outline-secondary { --bs-btn-color: var(--ink); --bs-btn-border-color: var(--muted); }
+body:has(.publish-dialog[open]) { overflow: hidden; }
+
 /* Primary navigation and offcanvas menu */
 .nav-container { display: flex; align-items: center; justify-content: space-between; gap: 22px; }
 .primary-nav {
