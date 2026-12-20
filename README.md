@@ -107,6 +107,4 @@ Use these local accounts to demonstrate the main roles:
 
 - **Admin:** username `demo_admin` · password `EduSpaceAdmin26!`
 - **Host:** username `demo_owner` · password `EduSpaceDemo26!`
-- **Organizer:** username `demo_trainer` · password `LearnWithEdu26!`
 
-Run `python manage.py seed_demo_data` to create or refresh these demo accounts. The passwords can be overridden with `EDUSPACE_DEMO_ADMIN_PASSWORD`, `EDUSPACE_DEMO_OWNER_PASSWORD`, and `EDUSPACE_DEMO_TRAINER_PASSWORD`. This command does not change the password for the existing `admin` or `ghali` accounts.
