@@ -60,7 +60,7 @@
             </span>
             {% if filters.date and filters.start_time and filters.end_time %}
                 <a class="btn btn-sm btn-primary"
-                   href="{% url 'spaces:book' space.pk %}?date={{ filters.date|urlencode }}&amp;start_time={{ filters.start_time|urlencode }}&amp;end_time={{ filters.end_time|urlencode }}">
+                   href="{% url 'bookings:book' space.pk %}?date={{ filters.date|urlencode }}&amp;start_time={{ filters.start_time|urlencode }}&amp;end_time={{ filters.end_time|urlencode }}">
                     Choose now
                     <i class="bi bi-arrow-up-right"></i>
                 </a>

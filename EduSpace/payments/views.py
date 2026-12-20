@@ -14,7 +14,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from ..spaces.models import Booking
+from ..bookings.models import Booking
 from .gateway import fetch_moyasar_payment, refund_moyasar_payment
 from .models import Payment, PaymentAttempt, RefundRequest
 
@@ -34,7 +34,7 @@ def payment_checkout(request, booking_id):
             request,
             "Payment is available only while your booking request is awaiting approval.",
         )
-        return redirect("spaces:my_bookings")
+        return redirect("bookings:my_bookings")
     payment, _ = Payment.objects.get_or_create(
         booking=booking, defaults={"amount": booking.estimated_cost}
     )
@@ -89,7 +89,7 @@ def moyasar_callback(request, booking_id):
     )
     if booking.status not in {Booking.Status.PENDING, Booking.Status.APPROVED}:
         messages.error(request, "This booking is no longer awaiting approval.")
-        return redirect("spaces:my_bookings")
+        return redirect("bookings:my_bookings")
     payment, _ = Payment.objects.get_or_create(
         booking=booking, defaults={"amount": booking.estimated_cost}
     )
@@ -219,7 +219,7 @@ def moyasar_callback(request, booking_id):
             messages.info(
                 request, "Your paid request is now waiting for the space owner's approval."
             )
-            return redirect("spaces:my_bookings")
+            return redirect("bookings:my_bookings")
         return redirect("payments:payment_detail", payment_id=payment.pk)
     if gateway_status in {"failed", "expired"}:
         messages.error(request, status_messages[attempt_status])
@@ -240,7 +240,7 @@ def payment_detail(request, payment_id):
         and payment.booking.space.owner_id != request.user.id
         and not request.user.is_staff
     ):
-        return redirect("spaces:my_bookings")
+        return redirect("bookings:my_bookings")
     refunds = payment.refund_requests.select_related("requested_by")
     return render(
         request,

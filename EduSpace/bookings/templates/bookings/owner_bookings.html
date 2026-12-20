@@ -15,9 +15,9 @@
     <div class="d-flex flex-wrap gap-3 mb-3">
         <a class="text-link text-nowrap" href="{% url 'spaces:owner_dashboard' %}">Host dashboard</a>
         {% if upcoming %}
-            <a class="text-link text-nowrap" href="{% url 'spaces:owner_bookings' %}{% if selected_space %}?space={{ selected_space.pk }}{% endif %}">All requests</a>
+            <a class="text-link text-nowrap" href="{% url 'bookings:owner_bookings' %}{% if selected_space %}?space={{ selected_space.pk }}{% endif %}">All requests</a>
         {% else %}
-            <a class="text-link text-nowrap" href="{% url 'spaces:owner_bookings' %}?upcoming=1{% if selected_space %}&amp;space={{ selected_space.pk }}{% endif %}">Upcoming bookings</a>
+            <a class="text-link text-nowrap" href="{% url 'bookings:owner_bookings' %}?upcoming=1{% if selected_space %}&amp;space={{ selected_space.pk }}{% endif %}">Upcoming bookings</a>
         {% endif %}
     </div>
     {% if not upcoming %}
@@ -68,7 +68,7 @@
                         </p>
                         <div class="request-actions d-flex flex-wrap">
                             <form method="post"
-                                  action="{% url 'spaces:booking_decision' booking.pk %}">
+                                  action="{% url 'bookings:booking_decision' booking.pk %}">
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="approve">
                                 <button class="btn btn-sm btn-primary"
@@ -76,7 +76,7 @@
                                         </button>
                             </form>
                             <form method="post"
-                                  action="{% url 'spaces:booking_decision' booking.pk %}"
+                                  action="{% url 'bookings:booking_decision' booking.pk %}"
                                   data-confirm="Decline this request?">
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="reject">
@@ -99,7 +99,7 @@
                     {% if booking.check_in %}
                         <p class="status-pill status-approved d-inline-flex align-items-center text-nowrap">Checked in at <bdi>{{ booking.check_in.entered_at|time:'H:i:s' }}</bdi></p>
                     {% elif booking.can_check_in %}
-                        <form method="post" action="{% url 'spaces:booking_check_in' booking.pk %}"
+                        <form method="post" action="{% url 'bookings:booking_check_in' booking.pk %}"
                               data-confirm="Confirm that the customer has arrived?">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-primary">Confirm check-in</button>

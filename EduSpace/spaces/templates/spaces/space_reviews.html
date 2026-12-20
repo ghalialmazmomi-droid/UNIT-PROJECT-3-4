@@ -13,7 +13,10 @@
             <span class="status-pill status-pending d-inline-flex align-items-center gap-2">
                 <i class="bi bi-inbox"></i> Awaiting admin approval <bdi>{{ page.paginator.count }}</bdi>
             </span>
-            <a class="btn btn-outline-primary" href="{% url 'spaces:admin_bookings' %}">
+            <a class="btn btn-outline-primary" href="{% url 'spaces:all_spaces' %}">
+                <i class="bi bi-buildings"></i> All spaces
+            </a>
+            <a class="btn btn-outline-primary" href="{% url 'bookings:admin_bookings' %}">
                 <i class="bi bi-calendar2-week"></i> All bookings
             </a>
         </div>

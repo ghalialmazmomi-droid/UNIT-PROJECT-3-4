@@ -6,7 +6,8 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .forms import BookingForm
-from .models import Booking, Space
+from ..bookings.models import Booking
+from .models import Space
 
 
 # Test text search and combined filters
@@ -244,7 +245,7 @@ class SpaceAvailabilityTests(TestCase):
         )
         self.client.force_login(organizer)
         booking_redirect = self.client.get(
-            reverse("spaces:book", args=[space.pk]),
+            reverse("bookings:book", args=[space.pk]),
             {
                 "date": selected_date.isoformat(),
                 "start_time": "12:00",
@@ -329,7 +330,7 @@ class IntegrationTests(TestCase):
         cls.space = Space.objects.first()
 
     def test_pages_in_both_languages(self):
-        from .models import Booking
+        from ..bookings.models import Booking
 
         for language in ("en", "ar"):
             self.client.logout()
@@ -390,15 +391,15 @@ class IntegrationTests(TestCase):
 
     def test_booking_clock_and_host_check_in(self):
         from ..payments.models import Payment
-        from .models import BookingCheckIn
+        from ..bookings.models import BookingCheckIn
         from .views import booking_window
 
         booking = Booking.objects.get(status="approved")
         payment = Payment.objects.create(booking=booking, amount=1080, status="paid")
         start, end = booking_window(booking)
-        detail = reverse("spaces:booking_detail", args=[booking.pk])
-        clock = reverse("spaces:booking_clock", args=[booking.pk])
-        confirm = reverse("spaces:booking_check_in", args=[booking.pk])
+        detail = reverse("bookings:booking_detail", args=[booking.pk])
+        clock = reverse("bookings:booking_clock", args=[booking.pk])
+        confirm = reverse("bookings:booking_check_in", args=[booking.pk])
         self.client.force_login(booking.organizer)
         self.assertContains(self.client.get("/my-bookings/"), f'href="{detail}"', count=2)
         for language, label in (("ar", "تفاصيل الحجز"), ("en", "Booking details")):

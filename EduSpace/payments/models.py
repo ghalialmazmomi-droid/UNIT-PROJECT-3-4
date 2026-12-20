@@ -15,7 +15,7 @@ class Payment(models.Model):
         CANCELLED = "cancelled", "Cancelled"
 
     booking = models.OneToOneField(
-        "spaces.Booking", on_delete=models.CASCADE, related_name="payment"
+        "bookings.Booking", on_delete=models.CASCADE, related_name="payment"
     )
     amount = models.DecimalField(
         max_digits=10, decimal_places=2, validators=[MinValueValidator(0)]

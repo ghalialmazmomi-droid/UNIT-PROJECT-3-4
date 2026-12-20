@@ -74,12 +74,14 @@ Users can switch between Arabic and English, with right-to-left navigation in Ar
 
 ## 🛠️ How EduSpace is built
 
-EduSpace uses **Django** to connect the pages people see with the rules behind each booking. Three applications share one database, each handling a different part of the experience.
+EduSpace uses **Django** to connect the pages people see with the rules behind each booking. Five Django applications share one database, each handling a separate part of the experience.
 
 | Django app | Responsibility | Example from the workshop |
 | --- | --- | --- |
-| [accounts](EduSpace/accounts/) | Registration, sign-in, and user sessions | Identifies the instructor who submits the request. |
-| [spaces](EduSpace/spaces/) | Listings, search, availability, bookings, and staff review | Checks the lab’s availability and calculates the SAR 450 total. |
+| [accounts](EduSpace/accounts/) | Registration, sign-in, and the personal account overview | Shows recent bookings, payments, and reviews. |
+| [spaces](EduSpace/spaces/) | Venue listings, search, owner dashboards, and listing moderation | Stores the lab and checks its public listing details. |
+| [bookings](EduSpace/bookings/) | Booking requests, availability, host decisions, check-in, and booking dashboards | Reserves the lab from 2:00 PM to 5:00 PM and tracks the request. |
+| [reviews](EduSpace/reviews/) | Ratings and written venue reviews | Stores the instructor’s rating and comment about the lab. |
 | [payments](EduSpace/payments/) | Checkout, payment verification, receipts, and refunds | Matches the transaction to the instructor and the correct booking. |
 
 ### What happens behind the screen?
@@ -98,3 +100,13 @@ At checkout, JavaScript opens the Moyasar payment form. When the instructor retu
 | **JavaScript** | Update the booking timer, switch themes, and initialize the checkout form. |
 | **Pillow** | Validate uploaded images for space listings. |
 | **Django tests** | Check booking conflicts, permissions, payment verification, and refund behavior using simulated gateway responses. |
+
+## 🔑 Demo login credentials
+
+Use these local accounts to demonstrate the main roles:
+
+- **Admin:** username `demo_admin` · password `EduSpaceAdmin26!`
+- **Host:** username `demo_owner` · password `EduSpaceDemo26!`
+- **Organizer:** username `demo_trainer` · password `LearnWithEdu26!`
+
+Run `python manage.py seed_demo_data` to create or refresh these demo accounts. The passwords can be overridden with `EDUSPACE_DEMO_ADMIN_PASSWORD`, `EDUSPACE_DEMO_OWNER_PASSWORD`, and `EDUSPACE_DEMO_TRAINER_PASSWORD`. This command does not change the password for the existing `admin` or `ghali` accounts.
