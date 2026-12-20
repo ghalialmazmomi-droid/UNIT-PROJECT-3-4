@@ -11,7 +11,7 @@
         {% if reviewing %}
             <a href="{% url 'spaces:space_reviews' %}">Space submissions</a>
         {% elif reservation %}
-            <a href="{% url 'spaces:my_bookings' %}">My bookings</a>
+            <a href="{% url 'bookings:my_bookings' %}">My bookings</a>
         {% else %}
             <a href="{% url 'spaces:list' %}">Spaces</a>
         {% endif %}
@@ -143,7 +143,7 @@
                 {% endif %}
             </div>
         </div>
-        <form class="hour-picker-form d-grid" method="post" action="{% url 'spaces:book' space.pk %}" data-booking-hours>
+        <form class="hour-picker-form d-grid" method="post" action="{% url 'bookings:book' space.pk %}" data-booking-hours>
             {% csrf_token %}
             <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
             {% if space.capacity %}<input type="hidden" name="attendees" value="{{ space.capacity }}">{% endif %}
@@ -187,7 +187,7 @@
             </div>
             <p class="muted" data-no-hours hidden>No available hours on this date.</p>
             {% if user.is_authenticated and user.id == space.owner_id %}
-                <a class="btn btn-outline-primary" href="{% url 'spaces:owner_bookings' %}?space={{ space.pk }}&amp;upcoming=1">Upcoming bookings</a>
+                <a class="btn btn-outline-primary" href="{% url 'bookings:owner_bookings' %}?space={{ space.pk }}&amp;upcoming=1">Upcoming bookings</a>
             {% elif user.is_authenticated %}
                 {% if not space.capacity %}
                     <label for="booking-attendees">Number of attendees</label>
@@ -350,7 +350,7 @@
                 {% if user.is_authenticated and user.id == space.owner_id %}
                     <p class="review-signin-note">Space owners cannot review their own listing.</p>
                 {% elif user.is_authenticated %}
-                    <form class="review-form" method="post" action="{% url 'spaces:review_save' space.pk %}">
+                    <form class="review-form" method="post" action="{% url 'reviews:save' space.pk %}">
                         {% csrf_token %}
                         <label class="form-label d-block" for="review-rating-5">Your rating</label>
                         <div class="star-picker" role="radiogroup" aria-label="Choose a star rating">

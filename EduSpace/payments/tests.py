@@ -6,7 +6,8 @@ from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from ..spaces.models import Booking, Space
+from ..bookings.models import Booking
+from ..spaces.models import Space
 from .models import Payment, RefundRequest
 
 

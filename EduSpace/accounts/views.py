@@ -1,9 +1,15 @@
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
+from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils import timezone
+
+from ..bookings.models import Booking
+from ..payments.models import Payment
+from ..reviews.models import SpaceReview
 
 from .forms import SignUpForm
 
@@ -70,3 +76,32 @@ def logout_view(request):
         logout(request)
         messages.success(request, "Signed out successfully.")
     return redirect("spaces:home")
+
+
+@login_required
+def my_account(request):
+    bookings = Booking.objects.filter(organizer=request.user).select_related("space")
+    reviews = SpaceReview.objects.filter(author=request.user).select_related("space")
+    for booking in bookings.filter(status=Booking.Status.APPROVED):
+        Payment.objects.get_or_create(
+            booking=booking, defaults={"amount": booking.estimated_cost}
+        )
+    payments = Payment.objects.filter(booking__organizer=request.user).select_related(
+        "booking__space"
+    )
+    today = timezone.localdate()
+    upcoming_count = bookings.filter(
+        date__gte=today,
+        status__in=[Booking.Status.PENDING, Booking.Status.APPROVED],
+    ).count()
+    context = {
+        "booking_count": bookings.count(),
+        "upcoming_count": upcoming_count,
+        "pending_count": bookings.filter(status=Booking.Status.PENDING).count(),
+        "review_count": reviews.count(),
+        "payment_count": payments.count(),
+        "recent_bookings": bookings.order_by("-date", "-start_time", "-created_at")[:6],
+        "recent_payments": payments[:6],
+        "recent_reviews": reviews.order_by("-updated_at")[:6],
+    }
+    return render(request, "accounts/my_account.html", context)

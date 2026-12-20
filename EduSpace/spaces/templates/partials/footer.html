@@ -21,7 +21,7 @@
                 </a>
                 {# Show links relevant to the current user #}
                 {% if user.is_authenticated %}
-                    <a href="{% url 'spaces:my_bookings' %}">
+                    <a href="{% url 'bookings:my_bookings' %}">
                         <i class="bi bi-calendar2-check"></i>
                         My bookings
                     </a>

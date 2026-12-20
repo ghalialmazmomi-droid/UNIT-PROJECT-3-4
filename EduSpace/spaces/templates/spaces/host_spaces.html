@@ -39,7 +39,7 @@
         </div>
         <div class="stat-card d-grid align-items-center">
             <span class="stat-icon stat-blue d-grid"><i class="bi bi-calendar-event"></i></span>
-            <a class="table-link" href="{% url 'spaces:owner_bookings' %}?upcoming=1">Upcoming bookings</a>
+            <a class="table-link" href="{% url 'bookings:owner_bookings' %}?upcoming=1">Upcoming bookings</a>
             <strong>{{ upcoming_count }}</strong>
         </div>
     </div>
@@ -80,7 +80,7 @@
                             <td>{{ space.capacity|default_if_none:"—" }}</td>
                             <td>{{ space.booking_count }}</td>
                             <td>
-                                <a class="table-link" href="{% url 'spaces:owner_bookings' %}?space={{ space.pk }}&amp;upcoming=1">
+                                <a class="table-link" href="{% url 'bookings:owner_bookings' %}?space={{ space.pk }}&amp;upcoming=1">
                                     Upcoming bookings <bdi>({{ space.upcoming_count }})</bdi>
                                 </a>
                             </td>
@@ -100,9 +100,14 @@
                                 {% endif %}
                             </td>
                             <td>
-                                <a class="btn btn-sm btn-outline-secondary"
-                                       href="{% url 'spaces:update' space.pk %}">{% if space.rejection_reason %}Edit and resubmit{% else %}Edit{% endif %}
-                                </a>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <a class="btn btn-sm btn-outline-secondary"
+                                       href="{% url 'spaces:update' space.pk %}">{% if space.rejection_reason %}Edit and resubmit{% else %}Edit{% endif %}</a>
+                                    <a class="btn btn-sm btn-outline-danger"
+                                       href="{% url 'spaces:delete' space.pk %}">
+                                        <i class="bi bi-trash3" aria-hidden="true"></i> Delete
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     {% empty %}
@@ -120,7 +125,7 @@
                 <h2>New requests</h2>
                 <p>Upcoming requests that need your review.</p>
             </div>
-            <a class="text-link text-nowrap" href="{% url 'spaces:owner_bookings' %}">All requests
+            <a class="text-link text-nowrap" href="{% url 'bookings:owner_bookings' %}">All requests
                 <i class="bi bi-arrow-right"></i>
             </a>
         </div>
@@ -147,7 +152,7 @@
                         </p>
                         <div class="request-actions d-flex flex-wrap">
                             <form method="post"
-                                  action="{% url 'spaces:booking_decision' booking.pk %}">
+                                  action="{% url 'bookings:booking_decision' booking.pk %}">
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="approve">
                                 <button class="btn btn-sm btn-primary"
@@ -155,7 +160,7 @@
                                         </button>
                             </form>
                             <form method="post"
-                                  action="{% url 'spaces:booking_decision' booking.pk %}"
+                                  action="{% url 'bookings:booking_decision' booking.pk %}"
                                   data-confirm="Decline this request?">
                                 <input type="hidden" name="action" value="reject">
                                 {% csrf_token %}

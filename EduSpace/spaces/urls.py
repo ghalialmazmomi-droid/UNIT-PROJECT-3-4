@@ -4,34 +4,19 @@ from . import moderation, views
 
 app_name = "spaces"
 
-# Venue browsing and management
 urlpatterns = [
     path("", views.home, name="home"),
     path("spaces/", views.space_list, name="list"),
     path("spaces/add/", views.space_create, name="create"),
     path("spaces/<int:pk>/", views.space_detail, name="detail"),
-    path("spaces/<int:pk>/review/", views.space_review_save, name="review_save"),
     path("spaces/<int:pk>/edit/", views.space_update, name="update"),
     path("spaces/<int:pk>/delete/", views.space_delete, name="delete"),
-    path("spaces/<int:pk>/book/", views.booking_create, name="book"),
-    # Staff review of new listings
     path("management/spaces/", moderation.queue, name="space_reviews"),
-    path("management/bookings/", moderation.booking_overview, name="admin_bookings"),
+    path("management/all-spaces/", moderation.all_spaces, name="all_spaces"),
+    path("management/spaces/<int:pk>/delete/", moderation.admin_space_delete, name="admin_space_delete"),
     path("management/spaces/<int:pk>/", moderation.preview, name="review_space"),
     path("management/spaces/<int:pk>/decision/", moderation.decide, name="review_decision"),
-    # Organizer bookings
-    path("my-account/", views.my_account, name="my_account"),
-    path("my-bookings/", views.my_bookings, name="my_bookings"),
-    path("bookings/<int:pk>/", views.booking_detail, name="booking_detail"),
-    path("bookings/<int:pk>/clock/", views.booking_clock, name="booking_clock"),
-    path("owner/bookings/<int:pk>/check-in/", views.booking_check_in, name="booking_check_in"),
-    # Host dashboard and booking decisions
     path("owner/", views.owner_dashboard, name="owner_dashboard"),
-    path("owner/bookings/", views.owner_bookings, name="owner_bookings"),
-    path("bookings/<int:pk>/cancel/", views.booking_cancel, name="booking_cancel"),
-    path(
-        "owner/bookings/<int:pk>/decision/", views.booking_decision, name="booking_decision"
-    ),
     path("spaces/host/", views.owner_dashboard, name="host_spaces"),
     path("spaces/host/new/", views.space_create),
     path("language/", views.set_language, name="set_language"),

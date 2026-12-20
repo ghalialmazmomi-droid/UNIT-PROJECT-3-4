@@ -33,6 +33,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "EduSpace.accounts.apps.AccountsConfig",
     "EduSpace.spaces.apps.SpacesConfig",
+    "EduSpace.bookings.apps.BookingsConfig",
+    "EduSpace.reviews.apps.ReviewsConfig",
     "EduSpace.payments.apps.PaymentsConfig",
 ]
 

@@ -13,22 +13,22 @@
         </a>
     </header>
     <section class="account-summary-grid" aria-label="Account activity summary">
-        <a class="account-summary-card" href="{% url 'spaces:my_bookings' %}"><span class="account-summary-icon"><i class="bi bi-calendar2-check" aria-hidden="true"></i></span><span><small>Total bookings</small><strong>{{ booking_count }}</strong></span></a>
-        <a class="account-summary-card" href="{% url 'spaces:my_bookings' %}"><span class="account-summary-icon"><i class="bi bi-calendar-event" aria-hidden="true"></i></span><span><small>Upcoming bookings</small><strong>{{ upcoming_count }}</strong></span></a>
-        <a class="account-summary-card" href="{% url 'spaces:my_bookings' %}"><span class="account-summary-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><span><small>Waiting for approval</small><strong>{{ pending_count }}</strong></span></a>
+        <a class="account-summary-card" href="{% url 'bookings:my_bookings' %}"><span class="account-summary-icon"><i class="bi bi-calendar2-check" aria-hidden="true"></i></span><span><small>Total bookings</small><strong>{{ booking_count }}</strong></span></a>
+        <a class="account-summary-card" href="{% url 'bookings:my_bookings' %}"><span class="account-summary-icon"><i class="bi bi-calendar-event" aria-hidden="true"></i></span><span><small>Upcoming bookings</small><strong>{{ upcoming_count }}</strong></span></a>
+        <a class="account-summary-card" href="{% url 'bookings:my_bookings' %}"><span class="account-summary-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><span><small>Waiting for approval</small><strong>{{ pending_count }}</strong></span></a>
         <a class="account-summary-card" href="#account-payments"><span class="account-summary-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span><span><small>Your payments</small><strong>{{ payment_count }}</strong></span></a>
         <a class="account-summary-card" href="#account-reviews"><span class="account-summary-icon"><i class="bi bi-chat-square-text" aria-hidden="true"></i></span><span><small>Your reviews</small><strong>{{ review_count }}</strong></span></a>
     </section>
     <section class="account-section" aria-labelledby="account-bookings-title">
-        <div class="account-section-heading"><div><span class="eyebrow eyebrow-muted">Dates, times and request status</span><h2 id="account-bookings-title">Your bookings</h2></div><a class="account-text-link" href="{% url 'spaces:my_bookings' %}">View all bookings <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div>
+        <div class="account-section-heading"><div><span class="eyebrow eyebrow-muted">Dates, times and request status</span><h2 id="account-bookings-title">Your bookings</h2></div><a class="account-text-link" href="{% url 'bookings:my_bookings' %}">View all bookings <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div>
         {% if recent_bookings %}
             <div class="account-booking-list">
                 {% for booking in recent_bookings %}
                     <article class="account-booking-card">
                         <div class="account-booking-date"><strong>{{ booking.date|date:"d" }}</strong><span>{{ booking.date|date:"M Y" }}</span></div>
-                        <div class="account-booking-info"><h3><a href="{% url 'spaces:booking_detail' booking.pk %}">{{ booking.space.display_name }}</a></h3><p><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ booking.space.city }} · {{ booking.start_time|time:"H:i" }}–{{ booking.end_time|time:"H:i" }}</p></div>
+                        <div class="account-booking-info"><h3><a href="{% url 'bookings:booking_detail' booking.pk %}">{{ booking.space.display_name }}</a></h3><p><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ booking.space.city }} · {{ booking.start_time|time:"H:i" }}–{{ booking.end_time|time:"H:i" }}</p></div>
                         <span class="status-pill status-{{ booking.status }}">{{ booking.get_status_display }}</span>
-                        <a class="account-card-arrow" href="{% url 'spaces:booking_detail' booking.pk %}" aria-label="View booking details"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                        <a class="account-card-arrow" href="{% url 'bookings:booking_detail' booking.pk %}" aria-label="View booking details"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
                     </article>
                 {% endfor %}
             </div>

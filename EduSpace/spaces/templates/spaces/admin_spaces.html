@@ -1,0 +1,68 @@
+{% extends "spaces/base.html" %}
+{% block title %}All spaces | EduSpace{% endblock %}
+{% block content %}
+    <header class="page-heading">
+        <div>
+            <span class="eyebrow eyebrow-muted d-inline-flex align-items-center"><i class="bi bi-shield-check"></i> Admin dashboard</span>
+            <h1>All spaces</h1>
+            <p>Review and manage every space on the platform.</p>
+        </div>
+        <a class="btn btn-outline-primary" href="{% url 'spaces:space_reviews' %}"><i class="bi bi-inbox"></i> Space approvals</a>
+    </header>
+    <form method="get" class="filter-panel d-flex flex-wrap align-items-end gap-3 mb-4">
+        <div class="flex-grow-1">
+            <label class="form-label" for="all-spaces-search">Search spaces</label>
+            <input class="form-control" id="all-spaces-search" name="q" value="{{ query }}" placeholder="Name, city, or owner">
+        </div>
+        <div>
+            <label class="form-label" for="all-spaces-status">Publication status</label>
+            <select class="form-select" id="all-spaces-status" name="status">
+                <option value="">All statuses</option>
+                <option value="published" {% if selected_status == "published" %}selected{% endif %}>Published</option>
+                <option value="pending" {% if selected_status == "pending" %}selected{% endif %}>Awaiting approval</option>
+                <option value="declined" {% if selected_status == "declined" %}selected{% endif %}>Declined</option>
+                <option value="hidden" {% if selected_status == "hidden" %}selected{% endif %}>Hidden</option>
+            </select>
+        </div>
+        <button class="btn btn-primary" type="submit">Search</button>
+    </form>
+    <div class="table-responsive data-table-wrap overflow-x-auto">
+        <table class="table align-middle">
+            <thead><tr><th>Space</th><th>Owner</th><th>City</th><th>Status</th><th>Added</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for space in page %}
+                    <tr>
+                        <td>
+                            {% if space.is_published %}<a class="table-link" href="{% url 'spaces:detail' space.pk %}">{{ space.display_name }}</a>{% else %}<strong>{{ space.display_name }}</strong>{% endif %}
+                            <div class="small text-body-secondary">{{ space.get_category_display }}</div>
+                        </td>
+                        <td><bdi>{{ space.owner.get_full_name|default:space.owner.username }}</bdi></td>
+                        <td>{{ space.city }}{% if space.district %} · {{ space.district }}{% endif %}</td>
+                        <td>
+                            {% if space.pending_approval %}<span class="status-pill status-pending">Awaiting admin approval</span>
+                            {% elif space.rejection_reason %}<span class="status-pill status-rejected">Declined</span>
+                            {% elif space.is_published %}<span class="status-pill status-approved">Published</span>
+                            {% else %}<span class="status-pill status-cancelled">Hidden</span>{% endif %}
+                        </td>
+                        <td><time dir="ltr">{{ space.created_at|date:"Y/m/d" }}</time></td>
+                        <td>
+                            <form method="post" action="{% url 'spaces:admin_space_delete' space.pk %}" data-confirm="Delete this space permanently? This also deletes its bookings and payment records.">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash3" aria-hidden="true"></i> Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="table-empty text-center">No spaces found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page.has_other_pages %}
+        <nav class="d-flex justify-content-center align-items-center gap-3 mb-4" aria-label="Space pages">
+            {% if page.has_previous %}<a class="btn btn-outline-secondary" href="?q={{ query|urlencode }}&amp;status={{ selected_status|urlencode }}&amp;page={{ page.previous_page_number }}">Previous page</a>{% endif %}
+            <bdi>{{ page.number }} / {{ page.paginator.num_pages }}</bdi>
+            {% if page.has_next %}<a class="btn btn-outline-secondary" href="?q={{ query|urlencode }}&amp;status={{ selected_status|urlencode }}&amp;page={{ page.next_page_number }}">Next page</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

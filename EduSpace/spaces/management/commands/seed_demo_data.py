@@ -6,7 +6,8 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 from django.db import transaction
 
-from EduSpace.spaces.models import Booking, Space, SpacePhoto
+from EduSpace.bookings.models import Booking
+from EduSpace.spaces.models import Space, SpacePhoto
 
 
 def unsplash(photo_id):
@@ -267,18 +268,25 @@ class Command(BaseCommand):
             username="demo_trainer",
             defaults={"first_name": "Demo Organizer", "email": "trainer@eduspace.local"},
         )
+        admin, _ = User.objects.get_or_create(
+            username="demo_admin",
+            defaults={"first_name": "Demo Admin", "email": "admin@eduspace.local"},
+        )
         owner.first_name = "EduSpace Host"
         trainer.first_name = "Demo Organizer"
         owner.save(update_fields=["first_name"])
         trainer.save(update_fields=["first_name"])
-        if owner_created:
-            owner.set_password(os.getenv("EDUSPACE_DEMO_OWNER_PASSWORD", "EduSpaceDemo26!"))
-            owner.save(update_fields=["password"])
-        if trainer_created:
-            trainer.set_password(
-                os.getenv("EDUSPACE_DEMO_TRAINER_PASSWORD", "LearnWithEdu26!")
-            )
-            trainer.save(update_fields=["password"])
+        admin_password = os.getenv("EDUSPACE_DEMO_ADMIN_PASSWORD", "EduSpaceAdmin26!")
+        admin.is_staff = True
+        admin.is_superuser = True
+        admin.set_password(admin_password)
+        admin.save(update_fields=["is_staff", "is_superuser", "password"])
+        owner.set_password(os.getenv("EDUSPACE_DEMO_OWNER_PASSWORD", "EduSpaceDemo26!"))
+        owner.save(update_fields=["password"])
+        trainer.set_password(
+            os.getenv("EDUSPACE_DEMO_TRAINER_PASSWORD", "LearnWithEdu26!")
+        )
+        trainer.save(update_fields=["password"])
 
         spaces = []
         for details in DEMO_SPACES:
@@ -349,5 +357,6 @@ class Command(BaseCommand):
         self.stdout.write(
             "Local demo accounts (change these before any public deployment):"
         )
-        self.stdout.write("  Host:     demo_owner / EduSpaceDemo26!")
-        self.stdout.write("  Organizer: demo_trainer / LearnWithEdu26!")
+        self.stdout.write("  Admin:    demo_admin / " + os.getenv("EDUSPACE_DEMO_ADMIN_PASSWORD", "EduSpaceAdmin26!"))
+        self.stdout.write("  Host:     demo_owner / " + os.getenv("EDUSPACE_DEMO_OWNER_PASSWORD", "EduSpaceDemo26!"))
+        self.stdout.write("  Organizer: demo_trainer / " + os.getenv("EDUSPACE_DEMO_TRAINER_PASSWORD", "LearnWithEdu26!"))

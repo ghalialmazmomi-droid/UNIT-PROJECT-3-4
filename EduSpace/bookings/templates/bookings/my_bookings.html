@@ -24,7 +24,7 @@
                     </div>
                     <div class="booking-info">
                         <h2>
-                            <a href="{% url 'spaces:booking_detail' booking.pk %}">{{ booking.space.display_name }}</a>
+                            <a href="{% url 'bookings:booking_detail' booking.pk %}">{{ booking.space.display_name }}</a>
                         </h2>
                         <p>{{ booking.space.city }} · {{ booking.get_activity_display }} · {{ booking.start_time|time:'H:i' }}–{{ booking.end_time|time:'H:i' }}</p>
                         {% if booking.space.maps_link %}
@@ -76,7 +76,7 @@
                         {# Show cancellation based on booking and payment status #}
                         {% if booking.status == "pending" or booking.status == "approved" and not booking.payment_record or booking.status == "approved" and booking.payment_record.status == "unpaid" or booking.status == "approved" and booking.payment_record.status == "refunded" %}
                             <form method="post"
-                                  action="{% url 'spaces:booking_cancel' booking.pk %}"
+                                  action="{% url 'bookings:booking_cancel' booking.pk %}"
                                   data-confirm="Cancel this booking request?">
                                 {% csrf_token %}
                                 <button class="btn btn-sm btn-outline-danger"
@@ -85,7 +85,7 @@
                             </form>
                         {% endif %}
                         <a class="btn btn-sm btn-outline-primary"
-                               href="{% url 'spaces:booking_detail' booking.pk %}">Booking details
+                               href="{% url 'bookings:booking_detail' booking.pk %}">Booking details
                         </a>
                     </div>
                 </article>
