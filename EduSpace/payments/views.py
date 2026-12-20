@@ -62,8 +62,10 @@ def payment_checkout(request, booking_id):
         {
             "booking": booking,
             "payment": payment,
+            "booking_expired": booking.has_ended,
             "amount_minor": amount_minor,
             "moyasar_ready": gateway_ready,
+            "moyasar_test_mode": settings.MOYASAR_PUBLISHABLE_KEY.startswith("pk_test_"),
             "moyasar_message": gateway_message,
             "moyasar_publishable_configured": bool(settings.MOYASAR_PUBLISHABLE_KEY),
             "moyasar_secret_configured": bool(settings.MOYASAR_SECRET_KEY),
@@ -245,6 +247,7 @@ def payment_detail(request, payment_id):
         "payments/payment_detail.html",
         {
             "payment": payment,
+            "booking_expired": payment.booking.has_ended,
             "attempts": payment.attempts.all(),
             "refunds": refunds,
             "has_pending_refund": refunds.filter(

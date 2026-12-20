@@ -2,9 +2,10 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator, URLValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, URLValidator
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 
 
 # Venue details, owner, pricing, and publication status
@@ -32,7 +33,7 @@ class Space(models.Model):
     capacity = models.PositiveIntegerField(
         "Capacity", blank=True, null=True, validators=[MinValueValidator(1)]
     )
-    layout = models.CharField("Room layout", max_length=120, blank=True)
+    layout = models.CharField("Room layout", max_length=120)
     amenities = models.CharField(
         "Amenities",
         max_length=250,
@@ -79,7 +80,7 @@ class Space(models.Model):
     @property
     def display_name(self):
         from .venue_translation import display
-        return display(self, "name")
+        return display(self, "name") if self.name else "Learning space"
 
     @property
     def display_description(self):
@@ -102,7 +103,7 @@ class Space(models.Model):
         verbose_name_plural = "Learning spaces"
 
     def __str__(self):
-        return self.name
+        return self.name or f"Learning space #{self.pk}"
 
     def get_absolute_url(self):
         return reverse("spaces:detail", kwargs={"pk": self.pk})
@@ -165,6 +166,36 @@ class SpacePhoto(models.Model):
         return self.caption or f"Photo for {self.space.name}"
 
 
+# One star rating and written comment per user and space.
+class SpaceReview(models.Model):
+    space = models.ForeignKey(Space, on_delete=models.CASCADE, related_name="reviews")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="space_reviews"
+    )
+    rating = models.PositiveSmallIntegerField(
+        choices=[(value, f"{value} stars") for value in range(1, 6)],
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+    )
+    comment = models.TextField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["space", "author"], name="unique_space_review_per_author"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(rating__gte=1) & models.Q(rating__lte=5),
+                name="space_review_rating_between_1_and_5",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.rating}/5 · {self.space.name} · {self.author}"
+
+
 # Booking schedule, participants, and status
 class Booking(models.Model):
     class Status(models.TextChoices):
@@ -215,6 +246,15 @@ class Booking(models.Model):
     @property
     def estimated_cost(self):
         return self.space.price_per_hour * Decimal(str(self.duration_hours))
+
+    @property
+    def has_ended(self):
+        """Return whether the booking's end time has passed in the site timezone."""
+        now = timezone.localtime()
+        return self.date < now.date() or (
+            self.date == now.date()
+            and self.end_time <= now.time().replace(tzinfo=None)
+        )
 
 
 class BookingCheckIn(models.Model):

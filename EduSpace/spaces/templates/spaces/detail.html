@@ -328,6 +328,68 @@
                 <h2>Room layout</h2>
                 <p>{{ space.display_layout|default:'Ask the host about room setup.' }}</p>
             </div>
+            {# Collect and display reviews for this learning space. #}
+            {% if not reviewing %}
+            <section class="detail-section space-reviews" aria-labelledby="space-reviews-title">
+                <div class="review-heading">
+                    <div>
+                        <h2 id="space-reviews-title">Ratings and reviews</h2>
+                        {% if review_count %}
+                            <p class="review-summary">
+                                <strong>{{ rating_average|floatformat:1 }}</strong>
+                                <span class="review-stars" aria-hidden="true">
+                                    {% for star in star_values %}<i class="bi {% if rating_average >= star %}bi-star-fill{% else %}bi-star{% endif %}"></i>{% endfor %}
+                                </span>
+                                <span>{{ review_count }} reviews</span>
+                            </p>
+                        {% else %}
+                            <p>No reviews yet. Share your experience.</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if user.is_authenticated and user.id == space.owner_id %}
+                    <p class="review-signin-note">Space owners cannot review their own listing.</p>
+                {% elif user.is_authenticated %}
+                    <form class="review-form" method="post" action="{% url 'spaces:review_save' space.pk %}">
+                        {% csrf_token %}
+                        <label class="form-label d-block" for="review-rating-5">Your rating</label>
+                        <div class="star-picker" role="radiogroup" aria-label="Choose a star rating">
+                            {% for value, label in review_form.rating.field.choices %}
+                                <input class="star-picker-input" type="radio" id="review-rating-{{ value }}" name="rating" value="{{ value }}" required {% if user_review and user_review.rating == value %}checked{% endif %}>
+                                <label for="review-rating-{{ value }}" title="{{ label }}" aria-label="{{ label }}">
+                                    <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                </label>
+                            {% endfor %}
+                        </div>
+                        <label class="form-label" for="review-comment">Your comment</label>
+                        <textarea class="form-control mb-3" id="review-comment" name="comment" rows="4" maxlength="1000" required>{% if user_review %}{{ user_review.comment }}{% endif %}</textarea>
+                        <button class="btn btn-primary" type="submit">
+                            {% if user_review %}Update review{% else %}Submit review{% endif %}
+                        </button>
+                    </form>
+                {% else %}
+                    <p class="review-signin-note">
+                        <a href="{% url 'accounts:login' %}?next={{ space.get_absolute_url|urlencode }}">Sign in</a> to rate and review this space.
+                    </p>
+                {% endif %}
+                {% if reviews %}
+                    <div class="review-list">
+                        {% for review in reviews %}
+                            <article class="space-review-card">
+                                <div class="review-card-heading">
+                                    <strong>{{ review.author.get_full_name|default:review.author.username }}</strong>
+                                    <time datetime="{{ review.created_at|date:'c' }}">{{ review.created_at|date:'M j, Y' }}</time>
+                                </div>
+                                <div class="review-stars" aria-label="{{ review.rating }} out of 5 stars">
+                                    {% for star in star_values %}<i class="bi {% if star <= review.rating %}bi-star-fill{% else %}bi-star{% endif %}" aria-hidden="true"></i>{% endfor %}
+                                </div>
+                                <p>{{ review.comment|linebreaksbr }}</p>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </section>
+            {% endif %}
         </section>
     </div>
 {% endblock %}

@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Avg, Count, Q
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -19,8 +19,8 @@ from django.views.decorators.http import require_POST
 
 from ..payments.gateway import refund_moyasar_payment
 from ..payments.models import Payment
-from .forms import BookingForm, SpaceForm, SpacePhotoFormSet
-from .models import Booking, BookingCheckIn, Space
+from .forms import BookingForm, SpaceForm, SpacePhotoFormSet, SpaceReviewForm
+from .models import Booking, BookingCheckIn, Space, SpaceReview
 
 
 # Store the language in the session and prevent external redirects
@@ -353,8 +353,48 @@ def space_detail(request, pk):
             "day_bookings": day_bookings,
             "today": today,
             "activity_choices": Booking.Activity.choices,
+            **space_review_context(space, request.user),
         },
     )
+
+
+# Share review history and the signed-in user's editable review with detail pages.
+def space_review_context(space, user):
+    reviews = space.reviews.select_related("author").all()
+    summary = reviews.aggregate(average=Avg("rating"), count=Count("id"))
+    user_review = reviews.filter(author=user).first() if user.is_authenticated else None
+    return {
+        "reviews": reviews,
+        "review_count": summary["count"],
+        "rating_average": summary["average"],
+        "user_review": user_review,
+        "review_form": SpaceReviewForm(instance=user_review),
+        "star_values": range(1, 6),
+    }
+
+
+# Create or update the signed-in user's review for one published space.
+@login_required
+@require_POST
+def space_review_save(request, pk):
+    space = get_object_or_404(Space, pk=pk, is_published=True)
+    if space.owner_id == request.user.id:
+        messages.error(request, "You cannot review your own space.")
+        return redirect(space.get_absolute_url())
+
+    review = SpaceReview.objects.filter(space=space, author=request.user).first()
+    form = SpaceReviewForm(request.POST, instance=review)
+    if form.is_valid():
+        review = form.save(commit=False)
+        review.space = space
+        review.author = request.user
+        review.save()
+        messages.success(request, "Your review was saved.")
+    else:
+        for field_errors in form.errors.values():
+            for error in field_errors:
+                messages.error(request, error)
+    return redirect(space.get_absolute_url())
 
 
 # Save the booking and unpaid payment together
@@ -433,6 +473,7 @@ def booking_detail(request, pk):
     return render(request, "spaces/detail.html", {
         "reservation": booking, "space": booking.space,
         "photos": booking.space.photos.all(), "clock": clock_data(booking),
+        **space_review_context(booking.space, request.user),
     })
 
 
@@ -477,6 +518,36 @@ def my_bookings(request):
             )
         booking.payment_record = payments.get(booking.pk)
     return render(request, "spaces/my_bookings.html", {"bookings": bookings})
+
+
+# Personal overview of a user's bookings and space reviews.
+@login_required
+def my_account(request):
+    bookings = Booking.objects.filter(organizer=request.user).select_related("space")
+    reviews = SpaceReview.objects.filter(author=request.user).select_related("space")
+    for booking in bookings.filter(status=Booking.Status.APPROVED):
+        Payment.objects.get_or_create(
+            booking=booking, defaults={"amount": booking.estimated_cost}
+        )
+    payments = Payment.objects.filter(booking__organizer=request.user).select_related(
+        "booking__space"
+    )
+    today = timezone.localdate()
+    upcoming_count = bookings.filter(
+        date__gte=today,
+        status__in=[Booking.Status.PENDING, Booking.Status.APPROVED],
+    ).count()
+    context = {
+        "booking_count": bookings.count(),
+        "upcoming_count": upcoming_count,
+        "pending_count": bookings.filter(status=Booking.Status.PENDING).count(),
+        "review_count": reviews.count(),
+        "payment_count": payments.count(),
+        "recent_bookings": bookings.order_by("-date", "-start_time", "-created_at")[:6],
+        "recent_payments": payments[:6],
+        "recent_reviews": reviews.order_by("-updated_at")[:6],
+    }
+    return render(request, "spaces/my_account.html", context)
 
 
 def upcoming_booking_times(prefix=""):
