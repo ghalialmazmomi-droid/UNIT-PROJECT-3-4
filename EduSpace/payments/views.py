@@ -228,6 +228,12 @@ def moyasar_callback(request, booking_id):
     return redirect("payments:payment_checkout", booking_id=booking.pk)
 
 
+def demo_refunds():
+    return settings.MOYASAR_PUBLISHABLE_KEY.startswith("pk_test_") and (
+        not settings.MOYASAR_SECRET_KEY or settings.MOYASAR_SECRET_KEY.startswith("sk_test_")
+    )
+
+
 # Restrict invoice access to authorized users
 @login_required
 def payment_detail(request, payment_id):
@@ -250,6 +256,8 @@ def payment_detail(request, payment_id):
             "booking_expired": payment.booking.has_ended,
             "attempts": payment.attempts.all(),
             "refunds": refunds,
+            "demo_refunds": demo_refunds(),
+            "demo_accepted": refunds.filter(status=RefundRequest.Status.ACCEPTED).exists(),
             "has_pending_refund": refunds.filter(
                 status=RefundRequest.Status.PENDING
             ).exists(),
@@ -320,6 +328,8 @@ def refund_request(request, payment_id):
         )
     elif not reason:
         messages.error(request, "Add a reason for the refund request.")
+    elif payment.refund_requests.filter(status=RefundRequest.Status.ACCEPTED).exists():
+        messages.info(request, "Request accepted.")
     elif payment.refund_requests.filter(status=RefundRequest.Status.PENDING).exists():
         messages.info(request, "A refund request is already waiting for the host.")
     else:
@@ -335,10 +345,12 @@ def refund_request(request, payment_id):
 def owner_refunds(request):
     refunds = RefundRequest.objects.filter(
         payment__booking__space__owner=request.user
-    ).select_related(
+    ).exclude(status=RefundRequest.Status.ACCEPTED).select_related(
         "payment__booking__space", "payment__booking__organizer", "requested_by"
     )
-    return render(request, "payments/owner_refunds.html", {"refunds": refunds})
+    return render(request, "payments/owner_refunds.html", {
+        "refunds": refunds, "demo_refunds": demo_refunds(),
+    })
 
 
 # Process the refund decision and update the refunded amount
@@ -360,6 +372,13 @@ def refund_decision(request, refund_id):
                     request,
                     "The remaining refundable amount has changed. Review the request.",
                 )
+            elif demo_refunds():
+                # Record the host decision only. No gateway call or balance change.
+                refund.status = RefundRequest.Status.ACCEPTED
+                refund.processed_at = timezone.now()
+                refund.host_note = request.POST.get("note", "").strip()[:500]
+                refund.save(update_fields=["status", "processed_at", "host_note"])
+                messages.success(request, "Request accepted.")
             elif not payment.transaction_reference or not settings.MOYASAR_SECRET_KEY:
                 messages.error(
                     request,

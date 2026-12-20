@@ -83,6 +83,7 @@ class PaymentAttempt(models.Model):
 class RefundRequest(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pending review"
+        ACCEPTED = "accepted", "Accepted (demo)"
         APPROVED = "approved", "Refunded"
         DECLINED = "declined", "Declined"
 

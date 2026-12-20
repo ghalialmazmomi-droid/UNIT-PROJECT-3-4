@@ -133,10 +133,14 @@
                         <p>Your payment is confirmed. The host will now review your booking request.</p>
                     </div>
                 {% endif %}
-                {% if payment.booking.organizer_id == user.id and payment.remaining_refundable > 0 and payment.status != "unpaid" and not has_pending_refund %}
+                {% if payment.booking.organizer_id == user.id and payment.remaining_refundable > 0 and payment.status != "unpaid" and not has_pending_refund and not demo_accepted %}
                     <div class="booking-sidebar">
                         <h2>Request a refund</h2>
-                        <p>The host reviews this request. Approved refunds are sent through Moyasar.</p>
+                        {% if demo_refunds %}
+                            <p>Demo only. Approval records the decision without returning funds.</p>
+                        {% else %}
+                            <p>The host reviews this request. Approved refunds are sent through Moyasar.</p>
+                        {% endif %}
                         <form method="post" action="{% url 'payments:refund_request' payment.pk %}">
                             {% csrf_token %}
                             <label class="form-label" for="refundAmount">Amount (up to {{ payment.remaining_refundable|floatformat:2 }} SAR)</label>
@@ -170,7 +174,9 @@
                         <h2>Refund requests</h2>
                         {# List refund requests linked to the payment #}
                         {% for refund in refunds %}
-                            {% if refund.status == "approved" and payment.booking.organizer_id == user.id %}
+                            {% if refund.status == "accepted" %}
+                                <p class="alert alert-info">Demo only. Approval records the decision without returning funds.</p>
+                            {% elif refund.status == "approved" and payment.booking.organizer_id == user.id %}
                                 <div class="alert alert-success" role="status">
                                     <strong>Your refund request was approved.</strong>
                                     <span class="d-block">Moyasar confirmed a refund of {{ refund.amount|floatformat:2 }} {{ payment.currency }}.</span>

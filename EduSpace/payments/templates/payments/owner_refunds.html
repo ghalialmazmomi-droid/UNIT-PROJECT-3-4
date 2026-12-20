@@ -50,7 +50,7 @@
                                 <div class="request-actions d-flex flex-wrap">
                                     <button class="btn btn-sm btn-primary"
                                             name="action"
-                                                value="approve">Approve refund
+                                                value="approve">{% if demo_refunds %}Accept request{% else %}Approve refund{% endif %}
                                             </button>
                                     <button class="btn btn-sm btn-outline-danger"
                                             name="action"

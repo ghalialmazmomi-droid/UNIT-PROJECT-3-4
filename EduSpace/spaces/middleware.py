@@ -5,6 +5,10 @@ from html.parser import HTMLParser
 
 # English-to-Arabic interface translations
 UI_AR = {
+    "Request accepted.": "تم قبول الطلب",
+    "Accept request": "قبول الطلب",
+    "Accepted (demo)": "مقبول (تجريبي)",
+    "Demo only. Approval records the decision without returning funds.": "وضع تجريبي. تُسجّل الموافقة دون إعادة المبلغ.",
     "Ratings and reviews": "التقييمات والمراجعات",
     "Your rating": "تقييمك",
     "Your comment": "تعليقك",
