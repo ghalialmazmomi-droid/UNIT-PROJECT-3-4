@@ -11,28 +11,19 @@
                 </span>
             </a>
             {% if user.is_authenticated %}
-                <span class="nav-greeting" aria-label="Signed in as">
+                <a class="nav-greeting nav-greeting-link" href="{% url 'spaces:my_account' %}" aria-label="My account">
                     <i class="bi bi-person-circle" aria-hidden="true"></i>
                     <span class="nav-greeting-label">
                         {% if CURRENT_LANGUAGE == 'ar' %}مرحبًا،{% else %}Hello,{% endif %}
                     </span>
                     <bdi class="nav-greeting-name" translate="no">{{ user.first_name|default:user.username }}</bdi>
-                </span>
+                </a>
             {% endif %}
             <div class="primary-nav">
                 <a class="nav-link" href="{% url 'spaces:list' %}" aria-label="Browse spaces">
                     <i class="bi bi-search"></i>
                     <span>Browse spaces</span>
                 </a>
-                {# Show booking shortcuts to signed-in users #}
-                {% if user.is_authenticated and not can_review_spaces %}
-                    <a class="nav-link"
-                       href="{% url 'spaces:my_bookings' %}"
-                       aria-label="My bookings">
-                        <i class="bi bi-calendar2-check"></i>
-                        <span>My bookings</span>
-                    </a>
-                {% endif %}
             </div>
             <div class="nav-actions">
 
@@ -134,8 +125,13 @@
                     <strong>{{ user.first_name|default:user.username }}</strong>
                 </span>
             </div>
+            <span class="menu-section-title" id="secondaryMenuTitle">My account</span>
+            <a class="menu-link d-flex align-items-center" href="{% url 'spaces:my_account' %}">
+                <i class="bi bi-person-vcard" aria-hidden="true"></i>
+                My account
+            </a>
             {% if can_review_spaces %}
-                <span class="menu-section-title" id="secondaryMenuTitle">Administration</span>
+                <span class="menu-section-title">Administration</span>
                 <a class="menu-link d-flex align-items-center" href="{% url 'spaces:space_reviews' %}">
                     <i class="bi bi-shield-check"></i>
                     Space approvals
@@ -146,15 +142,6 @@
                     All bookings
                 </a>
             {% else %}
-                <span class="menu-section-title" id="secondaryMenuTitle">My account</span>
-                <a class="menu-link d-flex align-items-center" href="{% url 'spaces:my_bookings' %}">
-                    <i class="bi bi-calendar2-check"></i>
-                    My bookings
-                </a>
-                <a class="menu-link d-flex align-items-center" href="{% url 'payments:my_payments' %}">
-                    <i class="bi bi-credit-card"></i>
-                    My payments
-                </a>
                 <span class="menu-section-title">For hosts</span>
                 <a class="menu-link d-flex align-items-center" href="{% url 'spaces:owner_dashboard' %}">
                     <i class="bi bi-grid"></i>

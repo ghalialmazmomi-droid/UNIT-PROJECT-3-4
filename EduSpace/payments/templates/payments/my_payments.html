@@ -43,7 +43,7 @@
                                 <a class="btn btn-sm btn-outline-primary"
                                        href="{% url 'payments:payment_detail' payment.pk %}">Details / receipt
                                 </a>
-                                {% if payment.status == "unpaid" and payment.booking.status == "approved" %}
+                                {% if payment.status == "unpaid" and payment.booking.status == "approved" and not payment.booking.has_ended %}
                                     <a class="btn btn-sm btn-primary ms-1"
                                            href="{% url 'payments:payment_checkout' payment.booking_id %}">Pay
                                     </a>

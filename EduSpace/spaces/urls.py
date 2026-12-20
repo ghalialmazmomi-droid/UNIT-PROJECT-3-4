@@ -10,6 +10,7 @@ urlpatterns = [
     path("spaces/", views.space_list, name="list"),
     path("spaces/add/", views.space_create, name="create"),
     path("spaces/<int:pk>/", views.space_detail, name="detail"),
+    path("spaces/<int:pk>/review/", views.space_review_save, name="review_save"),
     path("spaces/<int:pk>/edit/", views.space_update, name="update"),
     path("spaces/<int:pk>/delete/", views.space_delete, name="delete"),
     path("spaces/<int:pk>/book/", views.booking_create, name="book"),
@@ -19,6 +20,7 @@ urlpatterns = [
     path("management/spaces/<int:pk>/", moderation.preview, name="review_space"),
     path("management/spaces/<int:pk>/decision/", moderation.decide, name="review_decision"),
     # Organizer bookings
+    path("my-account/", views.my_account, name="my_account"),
     path("my-bookings/", views.my_bookings, name="my_bookings"),
     path("bookings/<int:pk>/", views.booking_detail, name="booking_detail"),
     path("bookings/<int:pk>/clock/", views.booking_clock, name="booking_clock"),

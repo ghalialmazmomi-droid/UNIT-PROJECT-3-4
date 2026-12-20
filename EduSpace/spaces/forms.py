@@ -6,11 +6,29 @@ from django.utils import timezone, translation
 
 from .middleware import UI_AR
 
-from .models import Booking, Space, SpacePhoto
+from .models import Booking, Space, SpacePhoto, SpaceReview
 
 
 # Editable venue fields excluding ownership
 class SpaceForm(forms.ModelForm):
+    NAME_CHOICES = (
+        ("Computer lab", "Computer lab"),
+        ("Classroom", "Classroom"),
+        ("Training hall", "Training hall"),
+        ("Workshop room", "Workshop room"),
+        ("Creative studio", "Creative studio"),
+        ("Lecture hall", "Lecture hall"),
+        ("Meeting room", "Meeting room"),
+    )
+    LAYOUT_CHOICES = (
+        ("Classroom rows", "Classroom rows"),
+        ("Theater style", "Theater style"),
+        ("U-shape", "U-shape"),
+        ("Boardroom", "Boardroom"),
+        ("Workshop tables", "Workshop tables"),
+        ("Computer lab rows", "Computer lab rows"),
+        ("Flexible layout", "Flexible layout"),
+    )
     SAUDI_CITIES = (
         "Riyadh", "Jeddah", "Mecca", "Medina", "Dammam", "Khobar", "Dhahran",
         "Taif", "Tabuk", "Abha", "Khamis Mushait", "Jazan", "Najran",
@@ -40,6 +58,12 @@ class SpaceForm(forms.ModelForm):
         (75, "51–75 people"), (100, "76–100 people"), (150, "101–150 people"),
         (200, "151–200 people"), (300, "201–300 people"),
     )
+    name = forms.ChoiceField(
+        label="Space name",
+        choices=(),
+        required=True,
+        widget=forms.Select,
+    )
     city = forms.ChoiceField(label="City", choices=(), required=True)
     district = forms.ChoiceField(
         label="District / neighborhood", choices=(), required=False,
@@ -48,6 +72,9 @@ class SpaceForm(forms.ModelForm):
     capacity = forms.TypedChoiceField(
         label="Capacity", choices=(), coerce=int, required=False,
         empty_value=None, widget=forms.Select,
+    )
+    layout = forms.ChoiceField(
+        label="Room layout", choices=(), required=True, widget=forms.Select
     )
     amenities = forms.MultipleChoiceField(
         label="Amenities",
@@ -60,6 +87,8 @@ class SpaceForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["name"].help_text = "Choose a space name from the list or select Other name to type your own."
+        self.fields["layout"].help_text = "Select a room arrangement from the list."
         stored_city = self.instance.city if self.instance.pk else ""
         city_choices = [("", "Select a city")]
         city_choices.extend((city, city) for city in self.SAUDI_CITIES)
@@ -72,6 +101,17 @@ class SpaceForm(forms.ModelForm):
             "data-district-select": "",
         })
         self.fields["capacity"].widget.attrs["class"] = "form-select"
+        self.fields["name"].widget.attrs.update({
+            "class": "form-select",
+            "data-space-name-select": "",
+        })
+        self.fields["layout"].widget.attrs["class"] = "form-select"
+        name_choices = [("", "Choose a space name from the list"), *self.NAME_CHOICES]
+        stored_name = self.instance.name if self.instance.pk else ""
+        if stored_name and stored_name not in dict(self.NAME_CHOICES):
+            name_choices.append((stored_name, stored_name))
+        name_choices.append(("__other__", "Other name"))
+        self.fields["name"].choices = name_choices
         if stored_city and stored_city not in self.SAUDI_CITIES:
             city_choices.append((stored_city, stored_city))
         self.fields["city"].choices = city_choices
@@ -93,6 +133,11 @@ class SpaceForm(forms.ModelForm):
         self.fields["capacity"].choices = capacity_choices
         if self.instance.pk and self.instance.capacity:
             self.initial["capacity"] = self.instance.capacity
+        layout_choices = [("", "Choose a layout from the list"), *self.LAYOUT_CHOICES]
+        stored_layout = self.instance.layout if self.instance.pk else ""
+        if stored_layout and stored_layout not in dict(self.LAYOUT_CHOICES):
+            layout_choices.append((stored_layout, stored_layout))
+        self.fields["layout"].choices = layout_choices
         if self.instance._state.adding or self.instance.pending_approval or self.instance.rejection_reason:
             self.fields.pop("is_published")
         # Keep existing amenities and prices selectable when editing a venue.
@@ -125,6 +170,14 @@ class SpaceForm(forms.ModelForm):
     def clean_amenities(self):
         return ", ".join(self.cleaned_data["amenities"])
 
+    def clean_name(self):
+        name = self.cleaned_data["name"]
+        if name == "__other__":
+            name = self.data.get(self.add_prefix("name_other"), "").strip()
+            if not name:
+                raise forms.ValidationError("Enter a custom space name.")
+        return name
+
     def clean_district(self):
         district = self.cleaned_data["district"]
         if district == "__other__":
@@ -152,12 +205,7 @@ class SpaceForm(forms.ModelForm):
             "photo_credit_url",
             "is_published",
         ]
-        widgets = {
-            "description": forms.Textarea(attrs={"rows": 4}),
-            "layout": forms.TextInput(
-                attrs={"placeholder": "Example: four rows of tables facing the whiteboard"}
-            ),
-        }
+        widgets = {"description": forms.Textarea(attrs={"rows": 4})}
 
 
 # Fields for one gallery image
@@ -260,3 +308,21 @@ class BookingForm(forms.ModelForm):
                     "This time overlaps with an existing request or booking. Choose another time.",
                 )
         return cleaned
+
+
+# Validate a review's star value and keep the comment within the model limit.
+class SpaceReviewForm(forms.ModelForm):
+    rating = forms.TypedChoiceField(
+        choices=[(value, f"{value} stars") for value in range(5, 0, -1)],
+        coerce=int,
+        empty_value=None,
+        widget=forms.RadioSelect,
+    )
+    comment = forms.CharField(
+        max_length=1000,
+        widget=forms.Textarea(attrs={"rows": 4, "maxlength": 1000}),
+    )
+
+    class Meta:
+        model = SpaceReview
+        fields = ["rating", "comment"]

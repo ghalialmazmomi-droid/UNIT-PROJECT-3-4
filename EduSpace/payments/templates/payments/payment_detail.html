@@ -114,11 +114,16 @@
                 {% if payment.booking.organizer_id == user.id and payment.status == "unpaid" %}
                     {% if payment.booking.status == "approved" or payment.booking.status == "pending" %}
                         <div class="booking-sidebar">
-                            <h2>Payment needed</h2>
-                            <p>Complete the Moyasar test checkout for this booking request.</p>
-                            <a class="btn btn-primary w-100"
-                                   href="{% url 'payments:payment_checkout' payment.booking_id %}">Continue to checkout
-                            </a>
+                            {% if payment.booking.has_ended %}
+                                <h2>Booking time has passed</h2>
+                                <p>This reservation can no longer be paid because its time has ended.</p>
+                            {% else %}
+                                <h2>Payment needed</h2>
+                                <p>Complete the Moyasar test checkout for this booking request.</p>
+                                <a class="btn btn-primary w-100"
+                                       href="{% url 'payments:payment_checkout' payment.booking_id %}">Continue to checkout
+                                </a>
+                            {% endif %}
                         </div>
                     {% endif %}
                 {% endif %}

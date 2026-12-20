@@ -1,0 +1,73 @@
+{% extends "spaces/base.html" %}
+{% block title %}My account | EduSpace{% endblock %}
+{% block content %}
+    <header class="account-page-heading">
+        <div class="account-avatar" aria-hidden="true">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
+        <div>
+            <span class="eyebrow eyebrow-muted">Your EduSpace profile</span>
+            <h1>My account</h1>
+            <p>{{ user.get_full_name|default:user.username }}{% if user.email %} · {{ user.email }}{% endif %}</p>
+        </div>
+        <a class="btn btn-outline-primary account-browse-link" href="{% url 'spaces:list' %}">
+            <i class="bi bi-search" aria-hidden="true"></i> Browse spaces
+        </a>
+    </header>
+    <section class="account-summary-grid" aria-label="Account activity summary">
+        <a class="account-summary-card" href="{% url 'spaces:my_bookings' %}"><span class="account-summary-icon"><i class="bi bi-calendar2-check" aria-hidden="true"></i></span><span><small>Total bookings</small><strong>{{ booking_count }}</strong></span></a>
+        <a class="account-summary-card" href="{% url 'spaces:my_bookings' %}"><span class="account-summary-icon"><i class="bi bi-calendar-event" aria-hidden="true"></i></span><span><small>Upcoming bookings</small><strong>{{ upcoming_count }}</strong></span></a>
+        <a class="account-summary-card" href="{% url 'spaces:my_bookings' %}"><span class="account-summary-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><span><small>Waiting for approval</small><strong>{{ pending_count }}</strong></span></a>
+        <a class="account-summary-card" href="#account-payments"><span class="account-summary-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span><span><small>Your payments</small><strong>{{ payment_count }}</strong></span></a>
+        <a class="account-summary-card" href="#account-reviews"><span class="account-summary-icon"><i class="bi bi-chat-square-text" aria-hidden="true"></i></span><span><small>Your reviews</small><strong>{{ review_count }}</strong></span></a>
+    </section>
+    <section class="account-section" aria-labelledby="account-bookings-title">
+        <div class="account-section-heading"><div><span class="eyebrow eyebrow-muted">Dates, times and request status</span><h2 id="account-bookings-title">Your bookings</h2></div><a class="account-text-link" href="{% url 'spaces:my_bookings' %}">View all bookings <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div>
+        {% if recent_bookings %}
+            <div class="account-booking-list">
+                {% for booking in recent_bookings %}
+                    <article class="account-booking-card">
+                        <div class="account-booking-date"><strong>{{ booking.date|date:"d" }}</strong><span>{{ booking.date|date:"M Y" }}</span></div>
+                        <div class="account-booking-info"><h3><a href="{% url 'spaces:booking_detail' booking.pk %}">{{ booking.space.display_name }}</a></h3><p><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ booking.space.city }} · {{ booking.start_time|time:"H:i" }}–{{ booking.end_time|time:"H:i" }}</p></div>
+                        <span class="status-pill status-{{ booking.status }}">{{ booking.get_status_display }}</span>
+                        <a class="account-card-arrow" href="{% url 'spaces:booking_detail' booking.pk %}" aria-label="View booking details"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="account-empty-state"><span class="account-summary-icon"><i class="bi bi-calendar2-plus" aria-hidden="true"></i></span><div><h3>No bookings yet</h3><p>Your reservations and their status will appear here.</p></div><a class="btn btn-primary" href="{% url 'spaces:list' %}">Find a space</a></div>
+        {% endif %}
+    </section>
+    <section class="account-section" id="account-payments" aria-labelledby="account-payments-title">
+        <div class="account-section-heading"><div><span class="eyebrow eyebrow-muted">Charges, refunds and receipts</span><h2 id="account-payments-title">Your payments</h2></div><a class="account-text-link" href="{% url 'payments:my_payments' %}">View all payments <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div>
+        {% if recent_payments %}
+            <div class="account-payment-list">
+                {% for payment in recent_payments %}
+                    <article class="account-payment-card">
+                        <span class="account-summary-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+                        <div class="account-payment-info"><h3><a href="{% url 'payments:payment_detail' payment.pk %}">{{ payment.booking.space.display_name }}</a></h3><p>{{ payment.booking.date|date:"M j, Y" }} · {{ payment.amount|floatformat:2 }} {{ payment.currency }}</p></div>
+                        <span class="status-pill payment-{{ payment.status }}">{{ payment.get_status_display }}</span>
+                        <div class="account-payment-actions"><a class="btn btn-sm btn-outline-primary" href="{% url 'payments:payment_detail' payment.pk %}">Receipt</a>{% if payment.status == "unpaid" and payment.booking.status == "approved" and not payment.booking.has_ended %}<a class="btn btn-sm btn-primary" href="{% url 'payments:payment_checkout' payment.booking_id %}">Pay</a>{% endif %}</div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="account-empty-state"><span class="account-summary-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span><div><h3>No payments yet</h3><p>Payment records will appear here after a booking is approved.</p></div></div>
+        {% endif %}
+    </section>
+    <section class="account-section" id="account-reviews" aria-labelledby="account-reviews-title">
+        <div class="account-section-heading"><div><span class="eyebrow eyebrow-muted">Feedback you have shared</span><h2 id="account-reviews-title">Your reviews</h2></div></div>
+        {% if recent_reviews %}
+            <div class="account-review-grid">
+                {% for review in recent_reviews %}
+                    <article class="account-review-card">
+                        <div class="account-review-topline"><span class="account-review-rating"><i class="bi bi-star-fill" aria-hidden="true"></i> {{ review.rating }}/5</span><time datetime="{{ review.updated_at|date:'c' }}">{{ review.updated_at|date:"M j, Y" }}</time></div>
+                        <h3><a href="{{ review.space.get_absolute_url }}">{{ review.space.display_name }}</a></h3>
+                        <p>{{ review.comment|linebreaksbr }}</p>
+                        <a class="account-text-link" href="{{ review.space.get_absolute_url }}">View space <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="account-empty-state"><span class="account-summary-icon"><i class="bi bi-chat-square-heart" aria-hidden="true"></i></span><div><h3>No reviews yet</h3><p>After a completed booking, you can share feedback on the space.</p></div></div>
+        {% endif %}
+    </section>
+{% endblock %}

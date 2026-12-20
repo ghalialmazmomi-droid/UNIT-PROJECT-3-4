@@ -109,7 +109,12 @@
                             <p>No real payment is charged. Only the account that created this booking can pay.</p>
                         </div>
                     </div>
-                    {% if moyasar_ready %}
+                    {% if booking_expired %}
+                        <div class="alert alert-warning" role="status">
+                            <i class="bi bi-clock-history" aria-hidden="true"></i>
+                            This booking time has ended. Payment is no longer available for this reservation.
+                        </div>
+                    {% elif moyasar_ready %}
                         <div class="mysr-form" id="moyasarForm"
                              data-amount="{{ amount_minor }}"
                              data-key="{{ moyasar_publishable_key }}"
@@ -125,8 +130,15 @@
                             <i class="bi bi-lock-fill"></i>
                             Card details are entered securely through Moyasar and are not stored by EduSpace.
                         </p>
+                        {% if moyasar_test_mode %}
+                            <button class="btn btn-outline-primary demo-card-fill" type="button" data-fill-demo-card>
+                                <i class="bi bi-lightning-charge" aria-hidden="true"></i>
+                                Fill approved test card
+                            </button>
+                            <p class="form-text">For presentation and test payments only. This fills a Moyasar sandbox card; it does not use or save your personal card.</p>
+                        {% endif %}
                         <script src="https://cdn.jsdelivr.net/npm/moyasar-payment-form@2.3.1/dist/moyasar.umd.min.js"></script>
-                        <script src="{% static 'payments/js/checkout.js' %}"></script>
+                        <script src="{% static 'payments/js/checkout.js' %}?v=test-card-fill-1"></script>
                     {% else %}
                         {% if moyasar_language == "ar" %}
                             <div class="alert alert-warning" role="status">

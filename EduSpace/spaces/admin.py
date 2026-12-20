@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Booking, Space, SpacePhoto
+from .models import Booking, Space, SpacePhoto, SpaceReview
 
 # English admin titles
 admin.site.site_header = "EduSpace Administration"
@@ -51,3 +51,12 @@ class BookingAdmin(admin.ModelAdmin):
     list_display = ("space", "organizer", "date", "start_time", "status")
     list_filter = ("status", "activity", "date")
     search_fields = ("space__name", "organizer__username")
+
+
+# Let staff inspect submitted ratings and comments.
+@admin.register(SpaceReview)
+class SpaceReviewAdmin(admin.ModelAdmin):
+    list_display = ("space", "author", "rating", "created_at")
+    list_filter = ("rating", "created_at")
+    search_fields = ("space__name", "author__username", "comment")
+    readonly_fields = ("space", "author", "rating", "comment", "created_at", "updated_at")
