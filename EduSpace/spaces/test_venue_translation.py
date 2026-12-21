@@ -18,6 +18,21 @@ class TranslationTests(TestCase):
             description_translation="Independent study",
         )
 
+    @override_settings(SPACE_TRANSLATOR_URL="google")
+    @patch("EduSpace.spaces.venue_translation.urlopen")
+    def test_direct_google_translation(self, fetch):
+        from io import BytesIO
+        fetch.return_value = BytesIO(b'[[["New "],["description"]]]')
+        with self.captureOnCommitCallbacks(execute=True):
+            self.space.description = "وصف جديد"
+            self.space.save()
+        self.space.refresh_from_db()
+        self.assertEqual(self.space.description_translation, "New description")
+        self.assertEqual(self.space.name_translation, "Self-Directed Learning")
+        self.assertIn("sl=ar&tl=en", fetch.call_args.args[0])
+        self.assertTrue(refresh(self.space.pk))
+        fetch.assert_called_once()
+
     def test_cards_search_and_detail_in_both_languages(self):
         for code, label in (("en", "Self-Directed Learning"), ("ar", "التعلم الذاتي")):
             self.client.post("/language/", {"language": code, "next": "/"})

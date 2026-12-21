@@ -2,6 +2,7 @@
 import json
 import logging
 import re
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from django.db import transaction
@@ -28,12 +29,33 @@ def display(space, field):
 
 
 def configured():
+    if settings.SPACE_TRANSLATOR_URL == "google":
+        return True
     return bool(re.fullmatch(r"https://script\.google\.com/macros/s/[\w-]+/exec",
                              settings.SPACE_TRANSLATOR_URL)
                 and len(settings.SPACE_TRANSLATOR_SECRET) >= 32)
 
 
+def google_translate(text, to):
+    # Unofficial endpoint. Only send published listing fields, never credentials.
+    query = urlencode({"client": "gtx", "sl": "ar" if to == "en" else "en",
+                       "tl": to, "dt": "t", "q": text})
+    with urlopen("https://translate.googleapis.com/translate_a/single?" + query,
+                 timeout=4) as response:
+        segments = json.load(response)[0]
+    if not isinstance(segments, list) or not segments or not all(
+        isinstance(s, list) and s and isinstance(s[0], str) for s in segments
+    ):
+        raise ValueError("Invalid translation response")
+    result = "".join(s[0] for s in segments).strip()
+    if not result:
+        raise ValueError("Empty translation")
+    return result
+
+
 def translate(items):
+    if settings.SPACE_TRANSLATOR_URL == "google":
+        return [google_translate(item["text"], item["to"]) for item in items]
     payload = {"secret": settings.SPACE_TRANSLATOR_SECRET, "items": items}
     request = Request(settings.SPACE_TRANSLATOR_URL,
                       data=json.dumps(payload).encode(),
